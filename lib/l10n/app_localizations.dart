@@ -932,6 +932,12 @@ abstract class AppLocalizations {
   /// **'Needs verification'**
   String get analysisNeedsVerification;
 
+  /// No description provided for @analysisConfirmCoverageWithInsurer.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm the coverage conditions with your insurer before relying on this result.'**
+  String get analysisConfirmCoverageWithInsurer;
+
   /// No description provided for @analysisNewFirstYear.
   ///
   /// In en, this message translates to:

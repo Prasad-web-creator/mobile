@@ -13,16 +13,19 @@ import 'package:claimsupport/features/summary/presentation/screens/check_details
 import 'package:claimsupport/features/summary/presentation/widgets/policy_continuity_card.dart';
 
 class _FixtureRepository extends CheckDetailsRepository {
-  _FixtureRepository(this.group, {this.tamil = false}) : super(client: Dio());
+  _FixtureRepository(this.group, {this.tamil = false, this.report})
+    : super(client: Dio());
 
   final AnalysisReportGroup group;
   final bool tamil;
+  final Map<String, dynamic>? report;
 
   @override
   Future<AnalysisReportGroup> loadGroup(String groupId) async => group;
 
   @override
   Future<Map<String, dynamic>?> loadReport(String id) async {
+    if (report case final snapshot?) return snapshot;
     final first = id == 'report-prakriti';
     return {
       if (tamil) ...{
@@ -172,6 +175,7 @@ Future<void> _pump(
   Brightness brightness,
   AnalysisReportGroup group, {
   bool tamil = false,
+  Map<String, dynamic>? report,
 }) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
@@ -181,7 +185,7 @@ Future<void> _pump(
     ProviderScope(
       overrides: [
         checkDetailsRepositoryProvider.overrideWithValue(
-          _FixtureRepository(group, tamil: tamil),
+          _FixtureRepository(group, tamil: tamil, report: report),
         ),
       ],
       child: MaterialApp(
@@ -216,6 +220,62 @@ Future<void> _pump(
 }
 
 void main() {
+  testWidgets(
+    'verification card shows saved conditions and clauses above the item list',
+    (tester) async {
+      const condition =
+          'Confirm whether the admission meets the policy definition.';
+      await _pump(
+        tester,
+        Brightness.light,
+        _group(secondPolicy: false),
+        report: {
+          'overallStatus': 'Needs Verification',
+          'coverageAnalysis': {
+            'comparison': [
+              {'item': 'Appendectomy', 'coverageStatus': 'Partially Covered'},
+              {
+                'item': 'Diagnostic tests',
+                'status': 'needs_verification',
+                'verificationCondition': condition,
+                'verificationClause': 'Section C.1.1',
+              },
+            ],
+          },
+        },
+      );
+      expect(find.text('Clause: Section C.1.1'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text(condition).first).dy,
+        lessThan(tester.getTopLeft(find.text('What was checked')).dy),
+      );
+    },
+  );
+
+  testWidgets(
+    'verification card uses the report summary when no item has details',
+    (tester) async {
+      const summary = 'Confirm the applicable waiting period with the insurer.';
+      await _pump(
+        tester,
+        Brightness.dark,
+        _group(secondPolicy: false),
+        report: {
+          'overallStatus': 'Needs Verification',
+          'summary': summary,
+          'comparison': [
+            {'item': 'Appendectomy', 'coverageStatus': 'Partially Covered'},
+          ],
+        },
+      );
+      expect(find.text(summary), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text(summary)).dy,
+        lessThan(tester.getTopLeft(find.text('What was checked')).dy),
+      );
+    },
+  );
+
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
     for (final (family, files) in <(String, List<String>)>[

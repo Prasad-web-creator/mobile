@@ -457,6 +457,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get analysisNeedsVerification => 'Needs verification';
 
   @override
+  String get analysisConfirmCoverageWithInsurer =>
+      'Confirm the coverage conditions with your insurer before relying on this result.';
+
+  @override
   String get analysisNewFirstYear => 'New policy (first year)';
 
   @override

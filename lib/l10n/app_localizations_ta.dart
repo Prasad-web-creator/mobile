@@ -475,6 +475,10 @@ class AppLocalizationsTa extends AppLocalizations {
   String get analysisNeedsVerification => 'சரிபார்ப்பு தேவை';
 
   @override
+  String get analysisConfirmCoverageWithInsurer =>
+      'இந்த முடிவைப் பயன்படுத்தும் முன், காப்பீட்டு நிபந்தனைகளை உங்கள் காப்பீட்டு நிறுவனத்திடம் உறுதிப்படுத்துங்கள்.';
+
+  @override
   String get analysisNewFirstYear => 'புதிய காப்பீடு (முதல் ஆண்டு)';
 
   @override

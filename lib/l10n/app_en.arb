@@ -139,6 +139,7 @@
   "analysisNeedsInfo": "Needs info",
   "analysisNeedsInput": "Needs your input",
   "analysisNeedsVerification": "Needs verification",
+  "analysisConfirmCoverageWithInsurer": "Confirm the coverage conditions with your insurer before relying on this result.",
   "analysisNewFirstYear": "New policy (first year)",
   "analysisNewPolicy": "New policy",
   "analysisNewPrescription": "New prescription",

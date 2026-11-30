@@ -105,8 +105,9 @@ class _CoverageCheckReportState extends State<CoverageCheckReport> {
   ) {
     final name = row.productName;
     if (name != null &&
-        name.toLowerCase() != row.insuranceCompany.trim().toLowerCase())
+        name.toLowerCase() != row.insuranceCompany.trim().toLowerCase()) {
       return build(name);
+    }
     final reportId = _reportId(row);
     final fallback = row.displayName != 'Policy'
         ? row.displayName
@@ -231,7 +232,14 @@ class _CoverageCheckReportState extends State<CoverageCheckReport> {
           selected,
           _text(report?['overallStatus']),
         );
-        final items = _maps(report?['comparison']);
+        final comparison = _maps(report?['comparison']);
+        final coverage = report?['coverageAnalysis'];
+        final items =
+            comparison.isEmpty &&
+                kind == CheckStatusKind.verification &&
+                coverage is Map
+            ? _maps(coverage['comparison'])
+            : comparison;
         final continuity = report?['policyContinuity'];
         final evidence = report == null
             ? null
@@ -328,6 +336,15 @@ class _CoverageCheckReportState extends State<CoverageCheckReport> {
                         name: name,
                         kind: kind,
                         label: localizedCheckStatus(context.l10n, label),
+                        verification: kind == CheckStatusKind.verification
+                            ? _verificationDetails(
+                                context,
+                                language,
+                                items,
+                                report,
+                                selected.reasons,
+                              )
+                            : const [],
                       ),
                     ),
                     if (snapshot.connectionState == ConnectionState.waiting)
@@ -525,11 +542,13 @@ class _ResultCard extends StatelessWidget {
     required this.name,
     required this.kind,
     required this.label,
+    required this.verification,
   });
 
   final String name;
   final CheckStatusKind kind;
   final String label;
+  final List<Widget> verification;
 
   @override
   Widget build(BuildContext context) {
@@ -580,12 +599,100 @@ class _ResultCard extends StatelessWidget {
                   color: c.textPrimary,
                 ),
               ),
+            ...verification,
           ],
         ),
       ),
     );
   }
 }
+
+List<Widget> _verificationDetails(
+  BuildContext context,
+  String language,
+  List<Map<String, dynamic>> items,
+  Map<String, dynamic>? report,
+  List<String> reasons,
+) {
+  final l10n = context.l10n;
+  final style = AppTextStyles.subheadRegular.copyWith(
+    color: context.colors.textPrimary,
+  );
+  final details = <Widget>[];
+  for (final item in items) {
+    if (_itemStatus(item) != CheckStatusKind.verification) continue;
+    final condition = reportNarrative(
+      l10n,
+      language,
+      item['verificationCondition'],
+      item['localizedVerificationCondition'],
+    );
+    final reason = _itemReason(context, language, item);
+    final localizedClause = language == l10n.localeName
+        ? _text(item['localizedVerificationClause'])
+        : null;
+    final clause = localizedClause ?? _text(item['verificationClause']);
+    if (condition == null && reason == null && clause == null) continue;
+    details.add(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: DsSpace.s4,
+        children: [
+          Text(
+            reportItemName(l10n, language, item),
+            style: AppTextStyles.subheadStrong.copyWith(
+              color: context.colors.textPrimary,
+            ),
+          ),
+          if (condition != null) Text(condition, style: style),
+          if (reason != null &&
+              (condition == null ||
+                  !condition.contains(reason) && !reason.contains(condition)))
+            Text(reason, style: style),
+          if (clause != null)
+            Text('${l10n.analysisClauseLabel}$clause', style: style),
+        ],
+      ),
+    );
+  }
+  if (details.isNotEmpty) return details;
+  final coverage = report?['coverageAnalysis'];
+  final summary =
+      _text(report?['summary']) ??
+      _text(report?['summaryText']) ??
+      (coverage is Map
+          ? reportNarrative(
+              l10n,
+              language,
+              coverage['summary'],
+              coverage['localizedSummary'],
+            )
+          : null);
+  final fallback = {?summary, ...reasons.map((reason) => reason.trim())}
+    ..remove('');
+  if (fallback.isEmpty && report != null) {
+    fallback.add(l10n.analysisConfirmCoverageWithInsurer);
+  }
+  return [for (final detail in fallback) Text(detail, style: style)];
+}
+
+CheckStatusKind _itemStatus(Map<String, dynamic> item) =>
+    CheckSummary.statusKindFor(
+      _text(item['coverageStatus']) ?? _text(item['status']) ?? '',
+    );
+
+String? _itemReason(
+  BuildContext context,
+  String language,
+  Map<String, dynamic> item,
+) => reportNarrative(
+  context.l10n,
+  language,
+  _text(item['coverageStatusReason']) ??
+      _text(item['explanation']) ??
+      _text(item['reason']),
+  item['localizedStatusReason'],
+);
 
 class _ComparisonRow extends StatelessWidget {
   const _ComparisonRow({
@@ -608,10 +715,11 @@ class _ComparisonRow extends StatelessWidget {
     final name = reportItemName(context.l10n, language, item);
     final type = _text(item['itemType']);
     final raw =
-        _text(item['coverageStatus']) ?? context.l10n.analysisResultUnavailable;
-    final needsVerification =
-        raw.toLowerCase().replaceAll('_', ' ') == 'needs verification';
-    final kind = CheckSummary.statusKindFor(raw);
+        _text(item['coverageStatus']) ??
+        _text(item['status']) ??
+        context.l10n.analysisResultUnavailable;
+    final kind = _itemStatus(item);
+    final needsVerification = kind == CheckStatusKind.verification;
     final label = switch (kind) {
       CheckStatusKind.covered => context.l10n.analysisCovered,
       CheckStatusKind.partial => context.l10n.analysisPartlyCovered,
@@ -622,12 +730,7 @@ class _ComparisonRow extends StatelessWidget {
     final clauses = expanded
         ? evidence.clausesFor(item)
         : const <Map<String, dynamic>>[];
-    final reason = reportNarrative(
-      context.l10n,
-      language,
-      item['coverageStatusReason'] ?? item['explanation'] ?? item['reason'],
-      item['localizedStatusReason'],
-    );
+    final reason = _itemReason(context, language, item);
     final condition = needsVerification
         ? reportNarrative(
             context.l10n,
