@@ -3,6 +3,7 @@ import 'package:claimsupport/core/design/app_icons.dart';
 import 'package:claimsupport/core/design/design.dart';
 import 'package:claimsupport/core/design/widgets/app_buttons.dart';
 import 'package:claimsupport/core/design/widgets/app_design_surface.dart';
+import 'package:claimsupport/core/design/widgets/app_logo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -80,7 +81,7 @@ class AuthPage extends StatelessWidget {
                               if (showLogo) ...[
                                 const Align(
                                   alignment: AlignmentDirectional.centerStart,
-                                  child: AuthBrandMark(size: 44),
+                                  child: AppLogo(size: 44),
                                 ),
                                 const SizedBox(height: DsSpace.s32),
                               ],
@@ -135,24 +136,6 @@ class AuthPage extends StatelessWidget {
       ),
     );
   }
-}
-
-class AuthBrandMark extends StatelessWidget {
-  const AuthBrandMark({super.key, required this.size});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(size * .24),
-    child: Image.asset(
-      'assets/logo.png',
-      width: size,
-      height: size,
-      fit: BoxFit.contain,
-      excludeFromSemantics: true,
-    ),
-  );
 }
 
 class AuthField extends StatelessWidget {

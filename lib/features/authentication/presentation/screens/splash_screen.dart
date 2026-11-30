@@ -1,8 +1,8 @@
 import 'package:claimsupport/core/localization/localization.dart';
 import 'package:claimsupport/core/design/design.dart';
+import 'package:claimsupport/core/design/widgets/app_logo.dart';
 import 'package:claimsupport/core/design/widgets/home_background.dart';
 import 'package:claimsupport/core/utils/auth_storage.dart';
-import 'package:claimsupport/features/authentication/presentation/widgets/auth_flow.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -53,7 +53,7 @@ class _SplashScreenState extends State<SplashScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const AuthBrandMark(size: 82),
+                      const AppLogo(size: 82),
                       const SizedBox(height: DsSpace.s24),
                       Text(
                         context.l10n.policyPal,

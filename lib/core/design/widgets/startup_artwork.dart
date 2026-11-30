@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:claimsupport/core/design/design.dart';
 import 'package:claimsupport/core/design/widgets/app_illustration.dart';
+import 'package:claimsupport/core/design/widgets/app_logo.dart';
 
 /// Decodes the launch artwork before attaching the router and starting its animations.
 class StartupArtwork extends StatefulWidget {
@@ -32,6 +33,7 @@ class _StartupArtworkState extends State<StartupArtwork> {
         for (final screen in ['home', 'auth'])
           for (final mode in ['light', 'dark'])
             precacheImage(AssetImage('assets/backgrounds/${screen}_bg_$mode.png'), context),
+        precacheImage(const AssetImage(AppLogo.asset), context),
         for (final palette in [AppIllustrationColors.light, AppIllustrationColors.dark])
           for (final kind in AppIllustrationKind.values) _precacheIllustration(kind, palette),
       ]);

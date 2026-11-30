@@ -211,7 +211,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       );
     }
     final c = context.colors;
-    final config = ref.watch(appConfigProvider).value ?? AppRuntimeConfig.defaults;
+    final configState = ref.watch(appConfigProvider);
+    final config = configState.value ?? AppRuntimeConfig.defaults;
     final googleClientId = config.googleClientId;
     final showGoogle = googleClientId != null && GoogleIdentity.isSupported;
     return AuthPage(
@@ -249,8 +250,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             style: AppButtonStyle.secondary,
             onPressed: _loading ? null : () => _signInWithGoogle(googleClientId),
           ),
-        ] else if (!config.emailOtpEnabled)
+        ] else if (!config.emailOtpEnabled) ...[
           Text(context.l10n.authSignInUnavailable),
+          const SizedBox(height: DsSpace.s16),
+          AppButton(
+            label: context.l10n.sharedRetry,
+            style: AppButtonStyle.secondary,
+            busy: configState.isLoading,
+            onPressed: () => ref.invalidate(appConfigProvider),
+          ),
+        ],
       ],
     );
   }

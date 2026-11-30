@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:claimsupport/core/config/app_config_provider.dart';
 import 'package:claimsupport/core/design/widgets/app_buttons.dart';
 import 'package:claimsupport/core/network/api_client.dart';
@@ -10,6 +12,41 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 void main() {
+  testWidgets('retry refreshes sign-in availability and restores the email form', (tester) async {
+    final refreshedConfig = Completer<AppRuntimeConfig>();
+    var requests = 0;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appConfigProvider.overrideWith((_) async {
+            requests++;
+            if (requests == 1) return const AppRuntimeConfig(emailOtpEnabled: false);
+            return refreshedConfig.future;
+          }),
+        ],
+        child: const MaterialApp(home: LoginScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final retry = find.widgetWithText(AppButton, 'Retry');
+    expect(retry, findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+
+    await tester.tap(retry);
+    await tester.pump();
+    expect(tester.widget<AppButton>(retry).busy, isTrue);
+    await tester.tap(retry);
+    await tester.pump();
+    expect(requests, 2);
+
+    refreshedConfig.complete(AppRuntimeConfig.defaults);
+    await tester.pumpAndSettle();
+    expect(retry, findsNothing);
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.widgetWithText(AppButton, 'Send code'), findsOneWidget);
+  });
+
   for (final brightness in Brightness.values) {
     testWidgets('email login and account creation match verification states in ${brightness.name}', (
       tester,
