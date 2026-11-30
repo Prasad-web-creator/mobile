@@ -1,4 +1,7 @@
 import 'package:claimsupport/core/localization/localization.dart';
+import 'package:claimsupport/core/design/design.dart';
+import 'package:claimsupport/core/design/widgets/app_buttons.dart';
+import 'package:go_router/go_router.dart';
 import 'package:claimsupport/core/design/widgets/app_illustration.dart';
 import 'package:claimsupport/core/design/widgets/app_sheet_content.dart';
 import 'package:claimsupport/core/design/widgets/app_shells.dart';
@@ -11,6 +14,9 @@ import 'package:claimsupport/features/documents/presentation/screens/saved_docum
 import 'package:claimsupport/features/policies/data/models/policy.dart';
 import 'package:claimsupport/features/policies/presentation/controllers/policy_controller.dart';
 import 'package:flutter/material.dart';
+import 'package:claimsupport/features/policies/presentation/screens/policy_benefits_screen.dart' show kBenefitsEnabled;
+import 'package:claimsupport/features/analysis_reports/data/models/analysis_report_group.dart';
+import 'package:claimsupport/features/analysis_reports/presentation/controllers/analysis_report_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class PolicyListScreen extends ConsumerWidget {
@@ -18,6 +24,13 @@ class PolicyListScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // How often each policy was used in a check (from the checks already loaded for History).
+    final checks = <String, int>{};
+    for (final group in ref.watch(analysisReportProvider).value?.docs ?? const <AnalysisReportGroup>[]) {
+      for (final id in {for (final row in group.policyReports) row.policyId}) {
+        if (id.isNotEmpty) checks.update(id, (count) => count + 1, ifAbsent: () => 1);
+      }
+    }
     final state = ref.watch(policiesProvider);
     final notifier = ref.read(policiesProvider.notifier);
     return SavedDocumentList<Policy>(
@@ -26,7 +39,11 @@ class PolicyListScreen extends ConsumerWidget {
       page: state.value ?? notifier.cachedPage,
       isLoading: state.isLoading,
       error: state.error,
-      describe: (policy) => DocumentSummary.policy(policy, l10n: context.l10n),
+      describe: (policy) {
+        final summary = DocumentSummary.policy(policy, l10n: context.l10n);
+        final checked = checks[policy.id] ?? 0;
+        return checked == 0 ? summary : summary.withMetaLead(context.l10n.policiesCheckedTimes(checked));
+      },
       createdAt: (policy) => policy.createdAt,
       idOf: (policy) => policy.id,
       onOpen: _showPolicy,
@@ -39,12 +56,31 @@ class PolicyListScreen extends ConsumerWidget {
   void _showPolicy(BuildContext context, Policy policy, DocumentSummary summary) {
     final fields = policyDetailFields(policy, l10n: context.l10n);
     final fileId = documentText(policy.gridFsFileId);
+    final hasBenefits = kBenefitsEnabled && policy.id.isNotEmpty && policy.extracted.isNotEmpty;
     AppSheet.show<void>(
       context: context,
       title: summary.title,
       showClose: true,
       artwork: AppIllustrationKind.policy,
-      footerBuilder: fileId == null ? null : (_) => ViewDocumentButton(fileId: fileId, title: summary.title),
+      footerBuilder: fileId == null && !hasBenefits
+          ? null
+          : (sheetContext) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: DsSpace.s8,
+              children: [
+                if (fileId != null) ViewDocumentButton(fileId: fileId, title: summary.title),
+                if (hasBenefits)
+                  AppButton(
+                    label: sheetContext.l10n.benefitsSee,
+                    style: AppButtonStyle.tertiary,
+                    onPressed: () {
+                      final router = GoRouter.of(sheetContext);
+                      Navigator.of(sheetContext).pop();
+                      router.push('/policies/${policy.id}/benefits', extra: policy);
+                    },
+                  ),
+              ],
+            ),
       bodyBuilder: (context) => AppSheetList(
         rows: [
           for (final (label, value) in fields)

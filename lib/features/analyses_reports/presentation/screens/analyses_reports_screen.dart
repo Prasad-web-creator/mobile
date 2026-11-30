@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:claimsupport/core/localization/translation_mapper.dart';
 import 'package:claimsupport/core/localization/localization.dart';
 import 'package:claimsupport/features/analysis_reports/data/models/analysis_report_group.dart';
@@ -52,6 +53,20 @@ class _AnalysesReportsScreenState extends ConsumerState<AnalysesReportsScreen>
         : policies.any(
             (policy) => CheckSummary.resultForPolicy(policy).$1 == kind,
           );
+  }
+
+  /// Checks per filter, for the chips. "All" is the server's total; the others
+  /// are counted only once every check has loaded, so a count is never short.
+  Map<AppCheckFilter, int> _counts(_ReportPage? source) {
+    if (source == null || source.docs.isEmpty) return const {};
+    if (source.hasNextPage) return {AppCheckFilter.all: source.totalDocs};
+    final checks = [for (final group in source.docs) CheckSummary.fromGroup(group)];
+    return {
+      for (final filter in AppCheckFilter.values)
+        filter: filter == AppCheckFilter.all
+            ? math.max(source.totalDocs, checks.length)
+            : checks.where((check) => _matches(check, filter)).length,
+    };
   }
 
   Future<_ReportPage> _matchingReports(
@@ -216,6 +231,11 @@ class _AnalysesReportsScreenState extends ConsumerState<AnalysesReportsScreen>
               padding: const EdgeInsets.symmetric(
                 horizontal: DsSpace.screenPadding,
               ),
+              // Always from the full list, so picking a filter doesn't change them.
+              counts: _counts(
+                ref.read(analysisReportProvider).value ??
+                    ref.read(analysisReportProvider.notifier).cachedPage,
+              ),
               selected: _filter,
               onChanged: (filter) {
                 if (_filter == filter || listBusy) return;
@@ -240,13 +260,17 @@ class _AnalysesReportsScreenState extends ConsumerState<AnalysesReportsScreen>
               if (page != null && source != null) ...[
                 if (page.docs.isEmpty && _filter == AppCheckFilter.all)
                   AppEmptyState(
-                    illustration: AppIllustrationKind.prescription,
-                    message: context.l10n.analysisNoChecks,
+                    illustrations: const [AppIllustrationKind.policy, AppIllustrationKind.prescription],
+                    title: context.l10n.analysisNoChecks,
+                    message: context.l10n.emptyChecksBody,
                     actionLabel: context.l10n.analysisStartCheck,
                     onAction: startCheck,
                   )
                 else if (byMonth.isEmpty)
-                  SavedListMessage(context.l10n.analysisNoChecksFilter),
+                  AppEmptyState(
+                    title: context.l10n.analysisNoChecksFilter,
+                    message: context.l10n.emptyFilterBody,
+                  ),
                 for (final entry in byMonth.entries) ...[
                   Padding(
                     padding: const EdgeInsetsDirectional.only(

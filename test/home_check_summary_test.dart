@@ -55,7 +55,7 @@ void main() {
     expect(s.meta, 'For Rajesh');
     expect(s.statusLabel, 'Fully covered');
     expect(s.statusKind, CheckStatusKind.covered);
-    expect(s.dateLabel, '7:45 am');
+    expect(s.dateLabel, '7:45 AM');
     expect(s.route, '/checks/g1');
   });
 
@@ -150,7 +150,7 @@ void main() {
   });
 
   test('dates: today time / d MMM / d MMM yyyy', () {
-    expect(CheckSummary.displayDate(DateTime(2026, 11, 26, 1), now), '1:00 am');
+    expect(CheckSummary.displayDate(DateTime(2026, 11, 26, 1), now), '1:00 AM');
     expect(CheckSummary.displayDate(DateTime(2026, 11, 25, 23), now), '25 Nov');
     expect(CheckSummary.displayDate(DateTime(2026, 10, 12), now), '12 Oct');
     expect(CheckSummary.displayDate(DateTime(2025, 10, 12), now), '12 Oct 2025');

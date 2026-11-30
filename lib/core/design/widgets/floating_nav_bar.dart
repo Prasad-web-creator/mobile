@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:claimsupport/core/design/app_icons.dart';
 
 import 'package:claimsupport/core/design/design.dart';
+import 'package:claimsupport/core/design/widgets/app_buttons.dart';
 import 'package:claimsupport/core/design/widgets/app_pressable.dart';
 
 /// Floating bottom bar (Phase F §0.9): a frosted pill with two labelled tabs
@@ -129,11 +130,13 @@ class FloatingNavBar extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: DsSpace.s8),
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: constraints.maxWidth * .60,
+              // Tabs and button split the bar in half, so the tabs always read
+              // as tabs however long the button's label is.
+              Expanded(
+                child: SizedBox(
+                  height: _height(context),
+                  child: _CheckCoverageButton(onTap: onNewCheck),
                 ),
-                child: _NewCheckButton(onTap: onNewCheck),
               ),
             ],
           ),
@@ -201,59 +204,36 @@ class _NavTab extends StatelessWidget {
   }
 }
 
-class _NewCheckButton extends StatefulWidget {
-  const _NewCheckButton({required this.onTap});
+/// The bar's main action: the shared [AppButton] in its compact size. Its
+/// label stays at the type scale; when the label and the scan icon don't both
+/// fit the button's half of the bar (narrow phones, Tamil), the icon is left
+/// out rather than the text shrunk.
+class _CheckCoverageButton extends StatelessWidget {
+  const _CheckCoverageButton({required this.onTap});
 
   final VoidCallback onTap;
 
   @override
-  State<_NewCheckButton> createState() => _NewCheckButtonState();
-}
-
-class _NewCheckButtonState extends State<_NewCheckButton> {
-  bool _pressed = false;
-
-  @override
   Widget build(BuildContext context) {
-    final c = context.colors;
-    return Listener(
-      onPointerDown: (_) => setState(() => _pressed = true),
-      onPointerUp: (_) => setState(() => _pressed = false),
-      onPointerCancel: (_) => setState(() => _pressed = false),
-      child: AppPressable(
-        onTap: widget.onTap,
-        haptic: true,
-        semanticLabel: context.l10n.sharedNewCheck,
-        child: AnimatedContainer(
-          duration: DsMotion.fast,
-          height: FloatingNavBar._height(context),
-          padding: const EdgeInsets.symmetric(horizontal: DsSpace.s20),
-          decoration: ShapeDecoration(
-            color: _pressed ? c.buttonPrimaryPressed : c.buttonPrimary,
-            shape: DsShape.shape(DsShape.radiusFull),
-          ),
-          child: ExcludeSemantics(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(AppIcons.scan, size: DsSize.iconLg, color: c.textOnButton),
-                const SizedBox(width: DsSpace.s8),
-                Flexible(
-                  child: Text(
-                    context.l10n.sharedNewCheck,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.subheadStrong.copyWith(
-                      color: c.textOnButton,
-                      decoration: TextDecoration.none,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    final label = context.l10n.sharedNewCheck;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final painter = TextPainter(
+          text: TextSpan(text: label, style: AppTextStyles.subheadStrong),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+          maxLines: 1,
+        )..layout();
+        final withIcon = 2 * DsSpace.s12 + DsSize.iconLg + DsSpace.s6 + painter.width;
+        painter.dispose();
+        return AppButton(
+          label: label,
+          size: AppButtonSize.compact,
+          icon: withIcon <= constraints.maxWidth ? AppIcons.scan : null,
+          haptic: true,
+          onPressed: onTap,
+        );
+      },
     );
   }
 }

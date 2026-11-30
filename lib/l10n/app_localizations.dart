@@ -1457,7 +1457,7 @@ abstract class AppLocalizations {
   /// No description provided for @analysisStartCheck.
   ///
   /// In en, this message translates to:
-  /// **'Start a check'**
+  /// **'Check coverage'**
   String get analysisStartCheck;
 
   /// No description provided for @analysisStartFailed.
@@ -1469,7 +1469,7 @@ abstract class AppLocalizations {
   /// No description provided for @analysisStartNewCheck.
   ///
   /// In en, this message translates to:
-  /// **'Start a new check'**
+  /// **'Check coverage again'**
   String get analysisStartNewCheck;
 
   /// No description provided for @analysisStartWithDocuments.
@@ -2903,7 +2903,7 @@ abstract class AppLocalizations {
   /// No description provided for @sharedNewCheck.
   ///
   /// In en, this message translates to:
-  /// **'New check'**
+  /// **'Check coverage'**
   String get sharedNewCheck;
 
   /// No description provided for @sharedSelectPrescription.
@@ -3023,7 +3023,7 @@ abstract class AppLocalizations {
   /// No description provided for @sharedFirstCheck.
   ///
   /// In en, this message translates to:
-  /// **'Start your first check'**
+  /// **'Check your coverage'**
   String get sharedFirstCheck;
 
   /// No description provided for @sharedHi.
@@ -3499,6 +3499,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Details from your policy'**
   String get sharedPolicyDetails;
+
+  /// No description provided for @policyDetailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'About this policy'**
+  String get policyDetailsTitle;
+
+  /// No description provided for @policyDetailsWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting periods are counted from the date this policy was first taken, so this can decide what\'s covered.'**
+  String get policyDetailsWhy;
 
   /// No description provided for @sharedDone.
   ///
@@ -4387,6 +4399,600 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'View the original answer options'**
   String get analysisViewOriginalOptions;
+
+  /// No description provided for @continuityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Policy continuity'**
+  String get continuityTitle;
+
+  /// No description provided for @continuityVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'No break in cover'**
+  String get continuityVerified;
+
+  /// No description provided for @continuityGap.
+  ///
+  /// In en, this message translates to:
+  /// **'Break in cover'**
+  String get continuityGap;
+
+  /// No description provided for @continuityConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Dates don\'t match'**
+  String get continuityConflict;
+
+  /// No description provided for @continuityUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t confirm continuity'**
+  String get continuityUnknown;
+
+  /// No description provided for @continuityFirstStart.
+  ///
+  /// In en, this message translates to:
+  /// **'First start'**
+  String get continuityFirstStart;
+
+  /// No description provided for @continuityEarliestOnRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Earliest on record'**
+  String get continuityEarliestOnRecord;
+
+  /// No description provided for @continuityUnbrokenSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Unbroken since'**
+  String get continuityUnbrokenSince;
+
+  /// No description provided for @continuityCurrentPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Current period'**
+  String get continuityCurrentPeriod;
+
+  /// No description provided for @continuityClaimDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Claim date'**
+  String get continuityClaimDate;
+
+  /// No description provided for @continuityBreaks.
+  ///
+  /// In en, this message translates to:
+  /// **'Breaks in cover'**
+  String get continuityBreaks;
+
+  /// No description provided for @continuityMismatches.
+  ///
+  /// In en, this message translates to:
+  /// **'What doesn\'t match'**
+  String get continuityMismatches;
+
+  /// No description provided for @continuityMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing details'**
+  String get continuityMissing;
+
+  /// No description provided for @checkPoliciesChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} policies checked'**
+  String checkPoliciesChecked(int done, int total);
+
+  /// No description provided for @questionsTitleOne.
+  ///
+  /// In en, this message translates to:
+  /// **'A quick question'**
+  String get questionsTitleOne;
+
+  /// No description provided for @questionsTitleMany.
+  ///
+  /// In en, this message translates to:
+  /// **'A few quick questions'**
+  String get questionsTitleMany;
+
+  /// No description provided for @questionsFor.
+  ///
+  /// In en, this message translates to:
+  /// **'For {policy}'**
+  String questionsFor(String policy);
+
+  /// No description provided for @questionsCounter.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} of {total}'**
+  String questionsCounter(int current, int total);
+
+  /// No description provided for @questionsWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Why we ask'**
+  String get questionsWhy;
+
+  /// No description provided for @questionsNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get questionsNext;
+
+  /// No description provided for @questionsCheckAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get questionsCheckAgain;
+
+  /// No description provided for @questionsPickDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a date'**
+  String get questionsPickDate;
+
+  /// No description provided for @questionsSelectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all that apply'**
+  String get questionsSelectAll;
+
+  /// No description provided for @reportConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What to confirm'**
+  String get reportConfirmTitle;
+
+  /// No description provided for @reportConfirmHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Check these with your insurer or hospital before you claim.'**
+  String get reportConfirmHint;
+
+  /// No description provided for @reportClause.
+  ///
+  /// In en, this message translates to:
+  /// **'Policy clause'**
+  String get reportClause;
+
+  /// No description provided for @reportCoPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Co-payment'**
+  String get reportCoPayment;
+
+  /// No description provided for @reportDeductible.
+  ///
+  /// In en, this message translates to:
+  /// **'Deductible'**
+  String get reportDeductible;
+
+  /// No description provided for @reportTermsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms that decided this'**
+  String get reportTermsTitle;
+
+  /// No description provided for @reportAnswersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answers'**
+  String get reportAnswersTitle;
+
+  /// No description provided for @reportNextSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Next steps'**
+  String get reportNextSteps;
+
+  /// No description provided for @reportCostEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost estimate'**
+  String get reportCostEstimate;
+
+  /// No description provided for @reportEstimatedBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated bill'**
+  String get reportEstimatedBill;
+
+  /// No description provided for @reportPolicyMayPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Policy may pay'**
+  String get reportPolicyMayPay;
+
+  /// No description provided for @reportYouMayPay.
+  ///
+  /// In en, this message translates to:
+  /// **'You may pay'**
+  String get reportYouMayPay;
+
+  /// No description provided for @reportRoomRent.
+  ///
+  /// In en, this message translates to:
+  /// **'Room rent'**
+  String get reportRoomRent;
+
+  /// No description provided for @reportNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get reportNotes;
+
+  /// No description provided for @reportEstimateDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'An estimate from your documents. Your insurer decides the final amount.'**
+  String get reportEstimateDisclaimer;
+
+  /// No description provided for @reportCheckedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked in {seconds} s'**
+  String reportCheckedIn(String seconds);
+
+  /// No description provided for @sharedDetailsToConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Details to confirm'**
+  String get sharedDetailsToConfirm;
+
+  /// No description provided for @docPolicyName.
+  ///
+  /// In en, this message translates to:
+  /// **'Policy name'**
+  String get docPolicyName;
+
+  /// No description provided for @docMaxClaim.
+  ///
+  /// In en, this message translates to:
+  /// **'Max claim'**
+  String get docMaxClaim;
+
+  /// No description provided for @docHospital.
+  ///
+  /// In en, this message translates to:
+  /// **'Hospital'**
+  String get docHospital;
+
+  /// No description provided for @docDiagnosis.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnosis'**
+  String get docDiagnosis;
+
+  /// No description provided for @docTests.
+  ///
+  /// In en, this message translates to:
+  /// **'Tests'**
+  String get docTests;
+
+  /// No description provided for @docMedicines.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicines'**
+  String get docMedicines;
+
+  /// No description provided for @docSymptoms.
+  ///
+  /// In en, this message translates to:
+  /// **'Symptoms'**
+  String get docSymptoms;
+
+  /// No description provided for @docHospitalStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Hospital stay'**
+  String get docHospitalStay;
+
+  /// No description provided for @docNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Needed'**
+  String get docNeeded;
+
+  /// No description provided for @docNotNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Not needed'**
+  String get docNotNeeded;
+
+  /// No description provided for @docEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimate'**
+  String get docEstimate;
+
+  /// No description provided for @benefitsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Benefits'**
+  String get benefitsTitle;
+
+  /// No description provided for @benefitsSee.
+  ///
+  /// In en, this message translates to:
+  /// **'See benefits'**
+  String get benefitsSee;
+
+  /// No description provided for @benefitsWhosCovered.
+  ///
+  /// In en, this message translates to:
+  /// **'Who\'s covered'**
+  String get benefitsWhosCovered;
+
+  /// No description provided for @benefitsWhatsCovered.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s covered'**
+  String get benefitsWhatsCovered;
+
+  /// No description provided for @benefitsLimits.
+  ///
+  /// In en, this message translates to:
+  /// **'Limits and costs'**
+  String get benefitsLimits;
+
+  /// No description provided for @benefitsWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting periods'**
+  String get benefitsWaiting;
+
+  /// No description provided for @benefitsLists.
+  ///
+  /// In en, this message translates to:
+  /// **'Treatments and conditions'**
+  String get benefitsLists;
+
+  /// No description provided for @benefitsCoveredTreatments.
+  ///
+  /// In en, this message translates to:
+  /// **'Covered treatments'**
+  String get benefitsCoveredTreatments;
+
+  /// No description provided for @benefitsCoveredConditions.
+  ///
+  /// In en, this message translates to:
+  /// **'Covered conditions'**
+  String get benefitsCoveredConditions;
+
+  /// No description provided for @benefitsExcludedTreatments.
+  ///
+  /// In en, this message translates to:
+  /// **'Treatments not covered'**
+  String get benefitsExcludedTreatments;
+
+  /// No description provided for @benefitsExcludedConditions.
+  ///
+  /// In en, this message translates to:
+  /// **'Conditions not covered'**
+  String get benefitsExcludedConditions;
+
+  /// No description provided for @benefitsExclusions.
+  ///
+  /// In en, this message translates to:
+  /// **'Other exclusions'**
+  String get benefitsExclusions;
+
+  /// No description provided for @benefitsConditions.
+  ///
+  /// In en, this message translates to:
+  /// **'Conditions to know'**
+  String get benefitsConditions;
+
+  /// No description provided for @benefitsIcu.
+  ///
+  /// In en, this message translates to:
+  /// **'ICU'**
+  String get benefitsIcu;
+
+  /// No description provided for @benefitsDayCare.
+  ///
+  /// In en, this message translates to:
+  /// **'Day care'**
+  String get benefitsDayCare;
+
+  /// No description provided for @benefitsEmergency.
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency'**
+  String get benefitsEmergency;
+
+  /// No description provided for @benefitsBeforeAdmission.
+  ///
+  /// In en, this message translates to:
+  /// **'Before admission'**
+  String get benefitsBeforeAdmission;
+
+  /// No description provided for @benefitsAfterDischarge.
+  ///
+  /// In en, this message translates to:
+  /// **'After discharge'**
+  String get benefitsAfterDischarge;
+
+  /// No description provided for @benefitsDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days'**
+  String benefitsDays(int days);
+
+  /// No description provided for @benefitsModern.
+  ///
+  /// In en, this message translates to:
+  /// **'Modern treatments'**
+  String get benefitsModern;
+
+  /// No description provided for @benefitsNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Network hospitals'**
+  String get benefitsNetwork;
+
+  /// No description provided for @benefitsSubLimits.
+  ///
+  /// In en, this message translates to:
+  /// **'Sub-limits'**
+  String get benefitsSubLimits;
+
+  /// No description provided for @benefitsInitialWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Initial waiting period'**
+  String get benefitsInitialWaiting;
+
+  /// No description provided for @benefitsPreExisting.
+  ///
+  /// In en, this message translates to:
+  /// **'Pre-existing conditions'**
+  String get benefitsPreExisting;
+
+  /// No description provided for @benefitsRiders.
+  ///
+  /// In en, this message translates to:
+  /// **'Add-ons'**
+  String get benefitsRiders;
+
+  /// No description provided for @benefitsShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all {count}'**
+  String benefitsShowAll(int count);
+
+  /// No description provided for @benefitsShowFewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Show fewer'**
+  String get benefitsShowFewer;
+
+  /// No description provided for @benefitsSource.
+  ///
+  /// In en, this message translates to:
+  /// **'From your policy document. Check the policy wording for the exact terms.'**
+  String get benefitsSource;
+
+  /// No description provided for @benefitsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Benefit details aren\'t available for this policy yet.'**
+  String get benefitsEmpty;
+
+  /// No description provided for @policiesCheckedTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Checked once} other{Checked {count} times}}'**
+  String policiesCheckedTimes(int count);
+
+  /// No description provided for @reportAppliesToCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Applies to 1 item} other{Applies to {count} items}}'**
+  String reportAppliesToCount(int count);
+
+  /// No description provided for @reportStatusReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Status reason'**
+  String get reportStatusReason;
+
+  /// No description provided for @reportFinancialStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Financial status'**
+  String get reportFinancialStatus;
+
+  /// No description provided for @reportDisclaimerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Disclaimer'**
+  String get reportDisclaimerTitle;
+
+  /// No description provided for @reportDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a system-generated reference. It does not guarantee approval. Final decisions rest with your insurance provider.'**
+  String get reportDisclaimer;
+
+  /// No description provided for @emptyChecksBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a prescription and your policy to see what\'s covered. Your checks show up here.'**
+  String get emptyChecksBody;
+
+  /// No description provided for @emptyPrescriptionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No prescriptions yet'**
+  String get emptyPrescriptionsTitle;
+
+  /// No description provided for @emptyPrescriptionsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Prescriptions, doctor\'s advice and hospital estimates you add show up here.'**
+  String get emptyPrescriptionsBody;
+
+  /// No description provided for @emptyPoliciesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No policies yet'**
+  String get emptyPoliciesTitle;
+
+  /// No description provided for @emptyPoliciesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Policies you add in a check are saved here, ready for your next check.'**
+  String get emptyPoliciesBody;
+
+  /// No description provided for @emptyFilterBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another filter to see more.'**
+  String get emptyFilterBody;
+
+  /// No description provided for @processingReadingPrescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading your prescription…'**
+  String get processingReadingPrescription;
+
+  /// No description provided for @processingReadingPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Reading your policy…} other{Reading your policies…}}'**
+  String processingReadingPolicy(int count);
+
+  /// No description provided for @processingMatchingDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Making sure the details match…'**
+  String get processingMatchingDetails;
+
+  /// No description provided for @processingCheckingRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking waiting periods and limits…'**
+  String get processingCheckingRules;
+
+  /// No description provided for @processingFindingClauses.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding the clauses that apply…'**
+  String get processingFindingClauses;
+
+  /// No description provided for @processingComparing.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Comparing your treatment with your policy…} other{Comparing your policies…}}'**
+  String processingComparing(int count);
+
+  /// No description provided for @processingPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Putting your results together…'**
+  String get processingPreparing;
 }
 
 class _AppLocalizationsDelegate

@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show ValueChanged;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:claimsupport/core/models/pagination_response.dart';
@@ -8,6 +9,7 @@ import 'package:claimsupport/core/utils/device_app_info.dart';
 import 'package:claimsupport/features/analysis/data/repositories/analysis_repository.dart';
 import 'package:claimsupport/features/analysis/presentation/controllers/analysis_controller.dart';
 import 'package:claimsupport/features/policies/data/models/policy.dart';
+import 'package:claimsupport/features/policies/data/models/policy_continuity.dart';
 import 'package:claimsupport/features/policies/data/repositories/policy_repository.dart';
 import 'package:claimsupport/features/prescriptions/data/models/prescription.dart';
 import 'package:claimsupport/features/prescriptions/data/repositories/prescription_repository.dart';
@@ -211,8 +213,9 @@ class NewCheckRepository {
     required String jobId,
     required String filename,
     required List<int> bytes,
+    ValueChanged<double>? onUploadProgress,
   }) async {
-    final record = await _uploadRecord(jobId, filename, bytes, 'prescription');
+    final record = await _uploadRecord(jobId, filename, bytes, 'prescription', onUploadProgress);
     try {
       await _analysis.preparePrescription(jobId, record, CancelToken());
       final job = await readJob(jobId);
@@ -283,18 +286,28 @@ class NewCheckRepository {
     }
   }
 
+  /// Stores the new / renewed answers on the policy record, as the upload
+  /// screen did, so the analysis can count waiting periods from them.
+  Future<void> saveContinuity(String policyId, PolicyContinuityAnswers answers) =>
+      _dio.put<dynamic>('/policies/$policyId', data: answers.toUpdateJson());
+
+  /// [onReading] gets what the document states about new / renewed, first
+  /// start and breaks, so only the rest is asked.
   Future<Policy> uploadPolicy({
     required String jobId,
     required String filename,
     required List<int> bytes,
     bool throwOnDuplicate = false,
+    ValueChanged<double>? onUploadProgress,
+    ValueChanged<PolicyContinuityReading>? onReading,
   }) async {
-    final record = await _uploadRecord(jobId, filename, bytes, 'policy');
+    final record = await _uploadRecord(jobId, filename, bytes, 'policy', onUploadProgress);
     try {
       final response = await _dio.post<Map<String, dynamic>>(
         '/policies/$record/extract-details',
         options: _jobOptions(jobId, timeout: const Duration(minutes: 4)),
       );
+      onReading?.call(PolicyContinuityReading.fromExtractDetails(response.data));
       final detected = _detectedTypeFromValidity(response.data?['documentValidity']);
       if (detected == 'prescription') {
         throw WrongDocumentTypeException(
@@ -334,12 +347,22 @@ class NewCheckRepository {
     return const {'UNKNOWN', 'NA', 'NULL', 'NOTSPECIFIED', 'NONE'}.contains(cleaned) ? '' : cleaned;
   }
 
-  Future<String> _uploadRecord(String jobId, String name, List<int> bytes, String type) async {
+  /// [onUploadProgress] gets the share of the file sent (0–1); client-side only.
+  Future<String> _uploadRecord(
+    String jobId,
+    String name,
+    List<int> bytes,
+    String type, [
+    ValueChanged<double>? onUploadProgress,
+  ]) async {
     final agreement = await DeviceAppInfo.buildAgreementData();
     final response = await _dio.post<Map<String, dynamic>>(
       '/upload',
       options: _jobOptions(jobId),
       data: FormData.fromMap({'file': MultipartFile.fromBytes(bytes, filename: name), 'documentType': type}),
+      onSendProgress: onUploadProgress == null
+          ? null
+          : (sent, total) => onUploadProgress(total > 0 ? (sent / total).clamp(0.0, 1.0) : 0),
     );
     final fileId = response.data?['fileId']?.toString();
     if (fileId == null || fileId.isEmpty) {

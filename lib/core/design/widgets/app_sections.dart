@@ -60,38 +60,96 @@ class AppSectionHeader extends StatelessWidget {
   );
 }
 
+/// What a screen shows when it has nothing yet: the document illustration(s),
+/// a title saying what's missing, one line on what will appear here, and the
+/// action that fills it. With a filter on, it's smaller and has no action —
+/// the fix is another filter, not adding something.
 class AppEmptyState extends StatelessWidget {
   const AppEmptyState({
     super.key,
-    required this.illustration,
-    required this.message,
-    required this.actionLabel,
-    required this.onAction,
+    required this.title,
+    this.message,
+    this.illustrations = const [],
+    this.actionLabel,
+    this.onAction,
   });
 
-  final AppIllustrationKind illustration;
-  final String message;
-  final String actionLabel;
-  final VoidCallback onAction;
+  /// One illustration, or two drawn as a small fanned pair (a check has both).
+  final List<AppIllustrationKind> illustrations;
+  final String title;
+  final String? message;
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(DsSpace.cardPadding),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        AppIllustration(illustration),
-        const SizedBox(height: DsSpace.s12),
-        Text(
-          message,
-          textAlign: TextAlign.center,
-          style: AppTextStyles.headline.copyWith(color: context.colors.textPrimary),
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Semantics(
+      container: true,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(DsSpace.s24, DsSpace.s32, DsSpace.s24, DsSpace.s24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (illustrations.isNotEmpty) ...[
+              _EmptyArt(illustrations),
+              const SizedBox(height: DsSpace.s20),
+            ],
+            Semantics(
+              header: true,
+              child: Text(
+                title,
+                textAlign: TextAlign.center,
+                style: AppTextStyles.headline.copyWith(color: c.textPrimary),
+              ),
+            ),
+            if (message case final text?) ...[
+              const SizedBox(height: DsSpace.s6),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 300),
+                child: Text(
+                  text,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.secondary.copyWith(color: c.textSecondary),
+                ),
+              ),
+            ],
+            if (actionLabel case final label?) ...[
+              const SizedBox(height: DsSpace.s20),
+              AppButton(label: label, style: AppButtonStyle.secondary, onPressed: onAction),
+            ],
+          ],
         ),
-        const SizedBox(height: DsSpace.s12),
-        AppButton(label: actionLabel, onPressed: onAction),
-      ],
-    ),
-  );
+      ),
+    );
+  }
+}
+
+class _EmptyArt extends StatelessWidget {
+  const _EmptyArt(this.kinds);
+
+  final List<AppIllustrationKind> kinds;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget art(AppIllustrationKind kind, double angle) => Transform.rotate(
+      angle: angle,
+      child: SizedBox(width: 84, height: 100, child: FittedBox(child: AppIllustration(kind))),
+    );
+    if (kinds.length == 1) return art(kinds.first, 0);
+    // Two documents fanned out, the first behind.
+    return SizedBox(
+      width: 150,
+      height: 108,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          PositionedDirectional(start: 8, top: 4, child: art(kinds[0], -0.14)),
+          PositionedDirectional(end: 8, top: 6, child: art(kinds[1], 0.1)),
+        ],
+      ),
+    );
+  }
 }
 
 enum AppSkeletonKind { card, row, documentCard }

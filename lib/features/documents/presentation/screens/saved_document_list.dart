@@ -4,6 +4,7 @@ import 'package:claimsupport/core/design/widgets/app_buttons.dart';
 import 'package:claimsupport/core/design/widgets/app_choices.dart';
 import 'package:claimsupport/core/design/design.dart';
 import 'package:claimsupport/core/design/widgets/app_document_row.dart';
+import 'package:claimsupport/core/design/widgets/app_illustration.dart';
 import 'package:claimsupport/core/design/widgets/app_shells.dart';
 import 'package:claimsupport/core/design/widgets/app_sections.dart';
 import 'package:claimsupport/core/models/pagination_response.dart';
@@ -57,6 +58,19 @@ class _SavedDocumentListState<T> extends State<SavedDocumentList<T>> with SavedL
   String _filter = 'All';
   PaginationResponse<T>? _filterSource;
   Future<PaginationResponse<T>>? _allPages;
+
+  /// Records per filter chip, from the full list (not the filtered one), so the
+  /// numbers stay put when a filter is picked. Per-filter counts appear once
+  /// every record has loaded.
+  Map<String, int> _filterCounts() {
+    final source = widget.page;
+    if (source == null) return const {};
+    if (source.hasNextPage) return {'All': source.totalDocs};
+    return {
+      'All': source.totalDocs,
+      for (final MapEntry(:key, :value) in widget.filters.entries) key: source.docs.where(value).length,
+    };
+  }
 
   Future<void> _refresh() async {
     if (listBusy) return;
@@ -116,7 +130,9 @@ class _SavedDocumentListState<T> extends State<SavedDocumentList<T>> with SavedL
     final lowerTitle = title.toLowerCase();
     return PushedShell(
       title: title,
-      subtitle: page == null ? null : context.l10n.sharedSavedCount(page.totalDocs),
+      // With filter chips, the counts sit in the chips; a changing line here
+      // made the list jump when switching filters.
+      subtitle: page == null || widget.filters.isNotEmpty ? null : context.l10n.sharedSavedCount(page.totalDocs),
       action: widget.onAdd == null
           ? null
           : AppIconButton(icon: AppIcons.plus, label: context.l10n.sharedAddPrescription, onPressed: widget.onAdd),
@@ -146,6 +162,7 @@ class _SavedDocumentListState<T> extends State<SavedDocumentList<T>> with SavedL
               padding: const EdgeInsets.symmetric(horizontal: DsSpace.screenPadding, vertical: DsSpace.s8),
               child: AppFilterChipRow<String>(
                 options: {'All': context.l10n.sharedAll, for (final name in widget.filters.keys) name: _filterLabel(name)},
+                counts: _filterCounts(),
                 selected: _filter,
                 onChanged: listBusy
                     ? null
@@ -180,11 +197,12 @@ class _SavedDocumentListState<T> extends State<SavedDocumentList<T>> with SavedL
                       ),
                     if (page == null && loading) const SavedListSkeleton(),
                     if (page != null && source != null) ...[
-                      if (records.isEmpty)
-                        SavedListMessage(
-                          _filter == 'All'
-                              ? context.l10n.sharedDocumentsShownHere(title)
-                              : context.l10n.sharedNoFilteredDocuments(_filterLabel(_filter).toLowerCase(), lowerTitle),
+                      if (records.isEmpty && _filter == 'All')
+                        _emptyList(context)
+                      else if (records.isEmpty)
+                        AppEmptyState(
+                          title: context.l10n.sharedNoFilteredDocuments(_filterLabel(_filter).toLowerCase(), lowerTitle),
+                          message: context.l10n.emptyFilterBody,
                         ),
                       if (records.isNotEmpty) ...[
                         AppRowGroup(rows: [for (final record in records) _row(context, record)]),
@@ -213,6 +231,20 @@ class _SavedDocumentListState<T> extends State<SavedDocumentList<T>> with SavedL
     'Manual' => context.l10n.sharedManual,
     _ => key,
   };
+
+  /// Nothing saved yet. Prescriptions can be added here; policies are added in
+  /// a check, so their action starts one.
+  Widget _emptyList(BuildContext context) {
+    final policy = widget.singular == 'policy';
+    final l10n = context.l10n;
+    return AppEmptyState(
+      illustrations: [policy ? AppIllustrationKind.policy : AppIllustrationKind.prescription],
+      title: policy ? l10n.emptyPoliciesTitle : l10n.emptyPrescriptionsTitle,
+      message: policy ? l10n.emptyPoliciesBody : l10n.emptyPrescriptionsBody,
+      actionLabel: policy ? l10n.analysisStartCheck : (widget.onAdd == null ? null : l10n.sharedAddPrescription),
+      onAction: policy ? () => context.push('/check/new') : widget.onAdd,
+    );
+  }
 
   Widget _row(BuildContext context, T record) {
     final summary = widget.describe(record);

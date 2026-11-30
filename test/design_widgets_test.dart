@@ -114,7 +114,7 @@ void main() {
       expect(find.byIcon(AppIcons.listChecks), findsOneWidget);
       expect(find.text('99+'), findsOneWidget);
       expect(find.text('View all'), findsOneWidget);
-      expect(find.text('New check'), findsOneWidget);
+      expect(find.text('Check coverage'), findsOneWidget);
 
       await tester.tap(find.text('View all'));
       await tester.pumpAndSettle();

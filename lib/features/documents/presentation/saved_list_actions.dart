@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:claimsupport/core/design/design.dart';
+import 'package:claimsupport/core/design/widgets/app_toast.dart';
 import 'package:claimsupport/core/design/widgets/app_design_surface.dart';
 import 'package:claimsupport/core/models/pagination_response.dart';
 import 'package:flutter/material.dart';
@@ -154,30 +155,40 @@ mixin SavedListActions<W extends StatefulWidget, T> on State<W> {
     String Function(T) idOf,
   ) => Padding(
     padding: EdgeInsets.fromLTRB(DsSpace.screenPadding, DsSpace.screenTop(context), DsSpace.screenPadding, DsSpace.s8),
-    child: Row(
-      children: [
-        AppIconButton(
-          icon: AppIcons.close,
-          label: context.l10n.sharedExitSelection,
-          onPressed: _deleting ? null : () => setState(clearSelection),
-        ),
-        Expanded(
-          child: Text(
-            context.l10n.sharedSelectedCount(_selected.length),
-            textAlign: TextAlign.center,
-            style: AppTextStyles.subheadStrong.copyWith(color: context.colors.textPrimary),
+    // Close, then how many are selected (always readable: start-aligned, up to
+    // two lines), then Select all — the shared compact button, as wide as its
+    // label but never more than 55% of the row, so the count keeps its room.
+    child: LayoutBuilder(
+      builder: (context, constraints) => Row(
+        children: [
+          AppIconButton(
+            icon: AppIcons.close,
+            label: context.l10n.sharedExitSelection,
+            onPressed: _deleting ? null : () => setState(clearSelection),
           ),
-        ),
-        TextButton(
-          style: TextButton.styleFrom(
-            foregroundColor: context.colors.textPrimary,
-            backgroundColor: context.colors.surfacePressed,
-            textStyle: AppTextStyles.subheadStrong,
+          const SizedBox(width: DsSpace.s12),
+          Expanded(
+            child: Text(
+              context.l10n.sharedSelectedCount(_selected.length),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.subheadStrong.copyWith(color: context.colors.textPrimary),
+            ),
           ),
-          onPressed: listBusy || source == null ? null : () => _selectAll(source, fetch, idOf),
-          child: Text(context.l10n.sharedSelectAll),
-        ),
-      ],
+          const SizedBox(width: DsSpace.s8),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: constraints.maxWidth * .55),
+            child: IntrinsicWidth(
+              child: AppButton(
+                label: context.l10n.sharedSelectAll,
+                size: AppButtonSize.compact,
+                style: AppButtonStyle.tertiary,
+                onPressed: listBusy || source == null ? null : () => _selectAll(source, fetch, idOf),
+              ),
+            ),
+          ),
+        ],
+      ),
     ),
   );
 
@@ -298,6 +309,6 @@ mixin SavedListActions<W extends StatefulWidget, T> on State<W> {
   }
 
   void _message(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    showAppSnackBar(context, message, tone: AppTone.danger);
   }
 }

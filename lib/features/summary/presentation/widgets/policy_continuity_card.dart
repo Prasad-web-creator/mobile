@@ -1,399 +1,262 @@
-import 'package:claimsupport/core/localization/translation_mapper.dart';
-import 'package:claimsupport/core/localization/localization.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:claimsupport/core/widgets/app_widgets.dart';
+
+import 'package:claimsupport/core/design/app_check_status.dart';
+import 'package:claimsupport/core/design/design.dart';
+import 'package:claimsupport/core/design/widgets/app_status.dart';
+import 'package:claimsupport/core/localization/localization.dart';
+import 'package:claimsupport/core/localization/translation_mapper.dart';
 import 'package:claimsupport/core/utils/json_utils.dart';
-import 'package:claimsupport/features/summary/presentation/widgets/summary_info_row.dart';
 import 'package:claimsupport/features/summary/presentation/widgets/localized_policy_wording.dart';
 
-/// Tone and icon for a continuity status code from the backend.
-({AppTone tone, IconData icon}) continuityStatusStyle(String statusCode) {
-  switch (statusCode) {
-    case 'VERIFIED':
-      return (tone: AppTone.success, icon: Icons.verified_outlined);
-    case 'GAP_DETECTED':
-      return (tone: AppTone.danger, icon: Icons.link_off_rounded);
-    case 'CONFLICT':
-      return (tone: AppTone.warning, icon: Icons.warning_amber_rounded);
-    default:
-      return (tone: AppTone.neutral, icon: Icons.help_outline_rounded);
-  }
-}
-
-/// Policy Continuity section of the coverage report.
-///
-/// Renders the backend's deterministic continuity result as-is: when the
-/// policy started, whether cover ran without a break to the claim date, and
-/// the evidence that decision rests on. Nothing is re-derived here.
+/// Policy continuity on the report, as one card that reads like an insurance
+/// card: the verdict, the key dates in a two-column grid, then any breaks, mismatches or missing
+/// details. It shows the backend's deterministic result as-is.
 class PolicyContinuityCard extends StatelessWidget {
+  const PolicyContinuityCard({super.key, required this.continuity, this.isDark = false});
+
   final Map<String, dynamic> continuity;
+
+  /// Kept for older callers; the card reads the theme itself.
   final bool isDark;
 
-  const PolicyContinuityCard({
-    super.key,
-    required this.continuity,
-    required this.isDark,
-  });
-
   static String formatDate(dynamic value, {String? locale}) {
-    final text = value?.toString() ?? '';
-    if (text.isEmpty) return '';
-    final parsed = DateTime.tryParse(text);
-    return parsed == null
-        ? text
-        : DateFormat('dd MMM yyyy', dateFormatLocale(locale)).format(parsed);
+    final parsed = _date(value);
+    if (parsed == null) return value?.toString() ?? '';
+    return DateFormat('d MMM yyyy', dateFormatLocale(locale)).format(parsed);
   }
 
-  String _period(BuildContext context, Map<String, dynamic> row) {
-    final start = formatDate(row['startDate'], locale: context.l10n.localeName);
-    final end = formatDate(row['endDate'], locale: context.l10n.localeName);
-    if (start.isEmpty && end.isEmpty) return '';
-    return '${start.isEmpty ? context.l10n.analysisNotStated : start} – ${end.isEmpty ? context.l10n.analysisNotStated : end}';
+  static DateTime? _date(dynamic value) {
+    final text = value?.toString().trim() ?? '';
+    return text.isEmpty ? null : DateTime.tryParse(text);
   }
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
-    final textColor = p.textPrimary;
-    final subColor = p.textTertiary;
-
-    final statusCode = continuity['statusCode']?.toString() ?? '';
+    final c = context.colors;
     final l10n = context.l10n;
-    final status = l10n.localeName == 'ta'
-        ? switch (statusCode) {
-            'VERIFIED' => l10n.analysisContinuityVerified,
-            'GAP_DETECTED' => l10n.analysisContinuityGap,
-            'CONFLICT' => l10n.analysisContinuityConflict,
-            _ => l10n.analysisContinuityUnknown,
-          }
-        : continuity['status']?.toString() ?? '';
-    final tamil = l10n.localeName == 'ta';
-    final summary =
-        reportNarrative(
-          l10n,
-          l10n.localeName,
-          continuity['summary'],
-          tamil ? continuity['summaryTa'] : null,
-        ) ??
-        '';
-    final style = continuityStatusStyle(statusCode);
-    final tone = p.tone(style.tone);
-
-    final current = asMap(continuity['currentPolicy']);
-    final gaps = asList(continuity['coverageGaps']).map(asMap).toList();
+    final locale = l10n.localeName;
+    final tamil = locale == 'ta';
+    String date(dynamic value) => formatDate(value, locale: locale);
+    String? narrative(String field) =>
+        reportNarrative(l10n, locale, continuity[field], tamil ? continuity['${field}Ta'] : null);
     List<String> details(String field) {
       final originals = asList(continuity[field]);
       final translated = tamil ? asList(continuity['${field}Ta']) : const [];
       return [
-        for (var index = 0; index < originals.length; index++)
-          if (reportNarrative(
-                l10n,
-                l10n.localeName,
-                originals[index],
-                index < translated.length ? translated[index] : null,
-              )
-              case final detail?)
-            detail,
+        for (var i = 0; i < originals.length; i++)
+          ?reportNarrative(l10n, locale, originals[i], i < translated.length ? translated[i] : null),
       ];
     }
 
+    final code = continuity['statusCode']?.toString() ?? '';
+    final (kind, verdict) = switch (code) {
+      'VERIFIED' => (CheckStatusKind.covered, l10n.continuityVerified),
+      'GAP_DETECTED' => (CheckStatusKind.notCovered, l10n.continuityGap),
+      'CONFLICT' => (CheckStatusKind.partial, l10n.continuityConflict),
+      _ => (CheckStatusKind.other, l10n.continuityUnknown),
+    };
+    final summary = narrative('summary');
+    final current = asMap(continuity['currentPolicy']);
+    final gaps = asList(continuity['coverageGaps']).map(asMap).toList();
     final conflicts = details('continuityConflicts');
-    final missing = details('missingInformation');
+    final missing = code == 'VERIFIED' ? const <String>[] : details('missingInformation');
 
-    final originalStart = formatDate(
-      continuity['originalPolicyStartDate'],
-      locale: l10n.localeName,
-    );
-    final earliestDocumented = formatDate(
-      continuity['earliestDocumentedStartDate'],
-      locale: l10n.localeName,
-    );
-    final claimDate = formatDate(
-      continuity['claimDate'],
-      locale: l10n.localeName,
-    );
-    final claimSource =
-        reportNarrative(
-          l10n,
-          l10n.localeName,
-          continuity['claimDateSource'],
-          tamil ? continuity['claimDateSourceTa'] : null,
-        ) ??
-        '';
+    final firstStart = continuity['originalPolicyStartDate'];
+    final earliest = continuity['earliestDocumentedStartDate'];
+    final unbrokenSince = continuity['continuousCoverageFrom'];
+    final claimSource = narrative('claimDateSource');
+    final periodStart = date(current['startDate']);
+    final periodEnd = date(current['endDate']);
+    final period = periodStart.isEmpty && periodEnd.isEmpty
+        ? l10n.analysisNotStated
+        : '${periodStart.isEmpty ? '…' : periodStart} – ${periodEnd.isEmpty ? '…' : periodEnd}';
 
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CardTitle(
-            title: context.l10n.analysisContinuity,
-            icon: Icons.timeline_rounded,
-            tone: AppTone.brand,
+    final fields = <_Field>[
+      _Field(
+        l10n.continuityFirstStart,
+        date(firstStart).isNotEmpty
+            ? date(firstStart)
+            : date(earliest).isNotEmpty
+            ? date(earliest)
+            : l10n.analysisNotStated,
+        note: date(firstStart).isEmpty && date(earliest).isNotEmpty ? l10n.continuityEarliestOnRecord : null,
+      ),
+      if (date(unbrokenSince).isNotEmpty && unbrokenSince != firstStart)
+        _Field(l10n.continuityUnbrokenSince, date(unbrokenSince)),
+      _Field(l10n.continuityCurrentPeriod, period, wide: true),
+      _Field(
+        l10n.continuityClaimDate,
+        date(continuity['claimDate']).isEmpty ? l10n.analysisNotAvailable : date(continuity['claimDate']),
+        note: claimSource == null ? null : l10n.analysisClaimFrom(claimSource),
+      ),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: DsSpace.s12,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(l10n.continuityTitle, style: AppTextStyles.subheadStrong.copyWith(color: c.textPrimary)),
+        ),
+        DecoratedBox(
+          decoration: ShapeDecoration(
+            color: c.surfaceCard,
+            shape: DsShape.shape(DsShape.radiusXl, side: BorderSide(color: c.borderSubtle)),
           ),
-          const SizedBox(height: AppSpacing.md),
-
-          // Status
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: AppSpacing.sm + 2,
-            ),
-            decoration: BoxDecoration(
-              color: tone.bg,
-              borderRadius: AppRadius.mdAll,
-              border: Border.all(color: tone.border),
-            ),
+          child: Padding(
+            padding: const EdgeInsets.all(DsSpace.s20),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
                   children: [
-                    Icon(style.icon, color: tone.fg, size: 20),
-                    const SizedBox(width: AppSpacing.xs),
+                    AppStatusDot(kind: kind),
+                    const SizedBox(width: DsSpace.s8),
                     Expanded(
-                      child: Text(
-                        status.isEmpty
-                            ? context.l10n.analysisContinuityUnknown
-                            : status,
-                        style: context.text.titleSmall?.copyWith(
-                          color: tone.fg,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                      child: Text(verdict, style: AppTextStyles.headline.copyWith(color: c.textPrimary)),
                     ),
                   ],
                 ),
-                if (summary.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    summary,
-                    style: context.text.bodySmall?.copyWith(
-                      color: textColor,
-                      height: 1.45,
-                    ),
+                if (summary != null) ...[
+                  const SizedBox(height: DsSpace.s6),
+                  Text(summary, style: AppTextStyles.secondary.copyWith(color: c.textSecondary)),
+                ],
+                const SizedBox(height: DsSpace.s16),
+                Divider(height: 1, color: c.borderDivider),
+                const SizedBox(height: DsSpace.s16),
+                _FieldGrid(fields: fields),
+                if (gaps.isNotEmpty) ...[
+                  const SizedBox(height: DsSpace.s16),
+                  _ListBlock(
+                    title: l10n.continuityBreaks,
+                    kind: CheckStatusKind.notCovered,
+                    lines: [for (final gap in gaps) _gapText(context, gap)],
                   ),
+                ],
+                if (conflicts.isNotEmpty) ...[
+                  const SizedBox(height: DsSpace.s16),
+                  _ListBlock(title: l10n.continuityMismatches, kind: CheckStatusKind.partial, lines: conflicts),
+                ],
+                if (missing.isNotEmpty) ...[
+                  const SizedBox(height: DsSpace.s16),
+                  _ListBlock(title: l10n.continuityMissing, kind: CheckStatusKind.other, lines: missing),
                 ],
               ],
             ),
           ),
-          const SizedBox(height: 14),
-
-          // Labels are kept to one line so every row lines up with the other summary cards.
-          _row(
-            context.l10n.analysisFirstStartDate,
-            originalStart.isNotEmpty
-                ? originalStart
-                : (earliestDocumented.isNotEmpty
-                      ? context.l10n.analysisContinuityEarliest(
-                          earliestDocumented,
-                        )
-                      : context.l10n.analysisNotEstablished),
-          ),
-          if (continuity['declared'] == true && continuity['isRenewal'] != null)
-            _row(
-              context.l10n.analysisNewRenewed,
-              continuity['isRenewal'] == false
-                  ? context.l10n.analysisNewFirstYear
-                  : context.l10n.analysisRenewedPolicy,
-            ),
-          if (formatDate(
-            continuity['coverRestartDate'],
-            locale: context.l10n.localeName,
-          ).isNotEmpty)
-            _row(
-              context.l10n.analysisCoverRestarted,
-              formatDate(
-                continuity['coverRestartDate'],
-                locale: context.l10n.localeName,
-              ),
-              detail: context.l10n.analysisWaitingStarts,
-            ),
-          _row(
-            context.l10n.analysisCurrentPeriod,
-            _period(context, current).isEmpty
-                ? context.l10n.analysisNotStated
-                : _period(context, current),
-            detail:
-                (tamil
-                        ? current['labelTa'] ?? current['label']
-                        : current['label'])
-                    ?.toString(),
-          ),
-          _row(
-            context.l10n.analysisClaimDate,
-            claimDate.isEmpty ? context.l10n.analysisNotAvailable : claimDate,
-            detail: claimSource.isEmpty
-                ? null
-                : context.l10n.analysisClaimFrom(claimSource),
-          ),
-          _row(
-            context.l10n.analysisContinuityStatus,
-            status.isEmpty ? '—' : status,
-            valueColor: tone.fg,
-          ),
-
-          // Gaps. A declared break has no known dates, so the section is hidden and
-          // the summary above explains the gap.
-          if (!(gaps.isEmpty && statusCode == 'GAP_DETECTED'))
-            _label(context, context.l10n.analysisCoverageGaps, subColor),
-          if (gaps.isEmpty && statusCode == 'GAP_DETECTED')
-            const SizedBox.shrink()
-          else if (gaps.isEmpty)
-            _bodyText(
-              context,
-              statusCode == 'CANNOT_BE_ESTABLISHED' || statusCode.isEmpty
-                  ? context.l10n.analysisNoGapsIncomplete
-                  : context.l10n.analysisNoneFound,
-              textColor,
-            )
-          else
-            ...gaps.map((g) {
-              final days = g['days'];
-              final fromDate = g['from'] != null
-                  ? formatDate(g['from'], locale: context.l10n.localeName)
-                  : null;
-              final toDate = g['to'] != null
-                  ? formatDate(g['to'], locale: context.l10n.localeName)
-                  : null;
-              final desc = reportNarrative(
-                l10n,
-                l10n.localeName,
-                g['description'],
-                tamil ? g['descriptionTa'] : null,
-              );
-
-              String title;
-              String? detail;
-              if (fromDate != null && toDate != null && days != null) {
-                title = context.l10n.analysisGapDateRange(
-                  fromDate,
-                  toDate,
-                  days,
-                );
-                detail = desc;
-              } else if (desc != null && desc.isNotEmpty) {
-                title = desc;
-                detail = (toDate != null)
-                    ? context.l10n.analysisBeforeDate(toDate)
-                    : null;
-              } else {
-                title = context.l10n.analysisRenewalGap;
-                detail = (toDate != null)
-                    ? context.l10n.analysisBeforeDate(toDate)
-                    : null;
-              }
-
-              return _bullet(
-                context,
-                title,
-                textColor,
-                subColor,
-                detail: detail,
-                color: p.danger.fg,
-              );
-            }),
-
-          if (conflicts.isNotEmpty) ...[
-            _label(context, context.l10n.analysisConflicts, subColor),
-            ...conflicts.map(
-              (c) =>
-                  _bullet(context, c, textColor, subColor, color: p.warning.fg),
-            ),
-          ],
-
-          if (missing.isNotEmpty && statusCode != 'VERIFIED') ...[
-            _label(context, context.l10n.analysisMissingInfo, subColor),
-            ...missing.map((m) => _bullet(context, m, textColor, subColor)),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _row(String label, String value, {String? detail, Color? valueColor}) {
-    return SummaryInfoRow(
-      label: label,
-      value: value,
-      detail: detail,
-      valueColor: valueColor,
-      isDark: isDark,
-    );
-  }
-
-  Widget _label(BuildContext context, String text, Color subColor) {
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.xs),
-      child: Text(
-        text.toUpperCase(),
-        style: context.text.labelSmall?.copyWith(
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.8,
-          color: subColor,
         ),
-      ),
+      ],
     );
   }
 
-  Widget _bodyText(BuildContext context, String text, Color textColor) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-      child: Text(
-        text,
-        style: context.text.bodyMedium?.copyWith(color: textColor),
-      ),
+  String _gapText(BuildContext context, Map<String, dynamic> gap) {
+    final l10n = context.l10n;
+    final locale = l10n.localeName;
+    final from = formatDate(gap['from'], locale: locale);
+    final to = formatDate(gap['to'], locale: locale);
+    final days = gap['days'];
+    final description = reportNarrative(l10n, locale, gap['description'], locale == 'ta' ? gap['descriptionTa'] : null);
+    if (from.isNotEmpty && to.isNotEmpty && days is num) {
+      return l10n.analysisGapDateRange(from, to, days.toInt());
+    }
+    if (description != null) return to.isEmpty ? description : '$description · ${l10n.analysisBeforeDate(to)}';
+    return to.isEmpty ? l10n.analysisRenewalGap : '${l10n.analysisRenewalGap} · ${l10n.analysisBeforeDate(to)}';
+  }
+}
+
+class _Field {
+  const _Field(this.label, this.value, {this.note, this.wide = false});
+
+  final String label;
+  final String value;
+  final String? note;
+  final bool wide;
+}
+
+/// Two columns like the fields on a printed card; a wide field takes a row.
+class _FieldGrid extends StatelessWidget {
+  const _FieldGrid({required this.fields});
+
+  final List<_Field> fields;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <List<_Field>>[];
+    for (final field in fields) {
+      if (field.wide || rows.isEmpty || rows.last.length == 2 || rows.last.first.wide) {
+        rows.add([field]);
+      } else {
+        rows.last.add(field);
+      }
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: DsSpace.s16,
+      children: [
+        for (final row in rows)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: DsSpace.s16,
+            children: [
+              for (final field in row) Expanded(child: _FieldView(field: field)),
+              if (row.length == 1 && !row.first.wide) const Spacer(),
+            ],
+          ),
+      ],
     );
   }
+}
 
-  Widget _bullet(
-    BuildContext context,
-    String text,
-    Color textColor,
-    Color subColor, {
-    String? detail,
-    Color? color,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 7, right: AppSpacing.xs),
-            child: Container(
-              width: 6,
-              height: 6,
-              decoration: BoxDecoration(
-                color: color ?? subColor,
-                shape: BoxShape.circle,
+class _FieldView extends StatelessWidget {
+  const _FieldView({required this.field});
+
+  final _Field field;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: DsSpace.s2,
+      children: [
+        Text(field.label, style: AppTextStyles.captionRegular.copyWith(color: c.textSecondary)),
+        Text(field.value, style: AppTextStyles.bodyStrong.copyWith(color: c.textPrimary)),
+        if (field.note case final note?)
+          Text(note, style: AppTextStyles.captionRegular.copyWith(color: c.textTertiary)),
+      ],
+    );
+  }
+}
+
+class _ListBlock extends StatelessWidget {
+  const _ListBlock({required this.title, required this.kind, required this.lines});
+
+  final String title;
+  final CheckStatusKind kind;
+  final List<String> lines;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: DsSpace.s8,
+      children: [
+        Text(title, style: AppTextStyles.captionRegular.copyWith(color: c.textSecondary)),
+        for (final line in lines)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 7, right: DsSpace.s8),
+                child: AppStatusDot(kind: kind, size: 6),
               ),
-            ),
+              Expanded(child: Text(line, style: AppTextStyles.reportBody.copyWith(color: c.textPrimary))),
+            ],
           ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  text,
-                  style: context.text.bodyMedium?.copyWith(
-                    color: textColor,
-                    height: 1.4,
-                  ),
-                ),
-                if (detail != null && detail.isNotEmpty)
-                  Text(
-                    detail,
-                    style: context.text.bodySmall?.copyWith(
-                      color: subColor,
-                      height: 1.4,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
+      ],
     );
   }
 }

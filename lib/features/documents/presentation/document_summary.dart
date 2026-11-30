@@ -13,6 +13,11 @@ import 'package:claimsupport/features/prescriptions/data/models/prescription.dar
 class DocumentSummary {
   const DocumentSummary._(this.type, this.title, this.meta, this.state, {this.timestamp});
 
+  /// The same summary with [lead] put first on its meta line, so it stays
+  /// visible when the rest of the line is cut short.
+  DocumentSummary withMetaLead(String lead) =>
+      DocumentSummary._(type, title, meta.isEmpty ? lead : '$lead · $meta', state, timestamp: timestamp);
+
   factory DocumentSummary.prescription(Prescription record, {DateTime? now, AppLocalizations? l10n}) {
     l10n ??= lookupAppLocalizations(const Locale('en'));
     final isTyped = record.isManual;

@@ -73,15 +73,18 @@ String? _optionTranslation(
   final labels = question['displayOptions'];
   final targetLanguage = context.l10n.localeName;
   final questionLanguage = question['responseLanguage'];
-  final label =
-      labels is Map &&
-          (questionLanguage == null || questionLanguage == targetLanguage)
+  // Translated labels only when the question says it is in the app's language.
+  // A question with no language (the backend sometimes leaves it unset and
+  // still adds Tamil labels) shows its original options.
+  final label = labels is Map && questionLanguage == targetLanguage
       ? labels[option]
       : null;
   if (label is String &&
       label.trim().isNotEmpty &&
       (targetLanguage != 'ta' || hasTamilText(label)))
     return label;
+  // Show the words of an option that arrived as an object's text.
+  option = clarificationOptionText(option);
   return switch (_optionKey(option)) {
     'yes' => context.l10n.analysisYes,
     'no' => context.l10n.analysisNo,
@@ -108,15 +111,8 @@ String _optionLabel(
   final answer =
       _optionTranslation(context, question, option) ??
       context.l10n.analysisOptionNumber(options.indexOf(option) + 1);
-  final statuses = question['optionStatuses'];
-  final status = switch (statuses is Map ? statuses[option] : null) {
-    'Covered' => context.l10n.analysisCovered,
-    'Partially Covered' => context.l10n.analysisPartlyCovered,
-    'Not Covered' => context.l10n.analysisNotCovered,
-    'Needs Verification' => context.l10n.analysisNeedsVerification,
-    _ => null,
-  };
-  return status == null ? answer : '$answer · $status';
+  // Options read as plain answers; the result each would lead to isn't shown.
+  return answer;
 }
 
 class _SingleChoiceQuestion extends StatefulWidget {
@@ -1289,3 +1285,125 @@ class _ClarificationDialogState extends State<ClarificationDialog> {
     );
   }
 }
+
+// ─── Shared with the check question sheet ───────────────────────────────────
+// The sheet (check_questions_sheet.dart) shows the same questions in the
+// Policy Pal design. These keep its wording, option labels, date handling and
+// answer format identical to this dialog's.
+
+/// What kind of input a question needs: date, single_choice, multi_choice,
+/// boolean or text. Mirrors the dialog's rules.
+String clarificationInputType(Map<String, dynamic> q) {
+  final type = (q['type'] ?? 'text').toString().toLowerCase();
+  final id = (q['id'] ?? '').toString().toLowerCase();
+  final title = (q['title'] ?? '').toString().toLowerCase();
+  final text = (q['canonicalQuestion'] ?? q['question'] ?? '').toString().toLowerCase();
+  final options = q['options'] as List? ?? const [];
+  if (type == 'date' || type == 'datetime') return 'date';
+  if (options.isEmpty && (id.contains('date') || title.contains('date') || text.contains('date'))) return 'date';
+  return switch (type) {
+    'single_choice' => options.isEmpty ? 'text' : 'single_choice',
+    'multi_choice' => 'multi_choice',
+    'boolean' => 'boolean',
+    _ => 'text',
+  };
+}
+
+/// The topic, any lead-in sentences, and the question itself, with the same
+/// language fallbacks as the dialog.
+({String title, String lead, String question}) clarificationQuestionText(
+  BuildContext context,
+  Map<String, dynamic> q,
+  int index,
+) {
+  final tamil = context.l10n.localeName == 'ta';
+  final options = (q['options'] as List? ?? const []).whereType<String>().toList();
+  final raw = (q['question'] ?? '').toString();
+  final canonical = q['canonicalQuestion']?.toString() ?? raw;
+  final wantsEnglishOriginal = context.l10n.localeName == 'en' && q['responseLanguage'] != 'en';
+  final optionKeys = options.map(_optionKey).toSet();
+  final needsTranslation = tamil && (!hasTamilText(raw) || q['questionTranslationMissing'] == true);
+  final annexureFallback =
+      needsTranslation && optionKeys.length == _annexureOptions.length && optionKeys.containsAll(_annexureOptions);
+  final display = annexureFallback
+      ? context.l10n.analysisAnnexureItemsQuestion
+      : needsTranslation
+      ? context.l10n.analysisDetailTranslationUnavailable
+      : wantsEnglishOriginal && canonical.isNotEmpty
+      ? canonical
+      : raw;
+  final title = q['title']?.toString() ?? '';
+  final parts = _splitQuestionText(display);
+  final wrongScript = tamil ? !hasTamilText(title) : hasTamilText(title);
+  return (
+    title: title.isEmpty || wrongScript ? context.l10n.analysisQuestionNumber(index + 1) : title,
+    lead: parts.context,
+    question: parts.question,
+  );
+}
+
+({String context, String question}) _splitQuestionText(String text) {
+  final trimmed = text.trim();
+  final qMark = trimmed.lastIndexOf('?');
+  if (qMark <= 0) return (context: '', question: trimmed);
+  final before = trimmed.substring(0, qMark);
+  final boundary = RegExp(r'[.!?]\s+').allMatches(before).fold<int>(-1, (_, m) => m.end);
+  if (boundary <= 0) return (context: '', question: trimmed);
+  return (context: trimmed.substring(0, boundary).trim(), question: trimmed.substring(boundary).trim());
+}
+
+/// Why the question matters, when it can be shown in the app's language.
+String? clarificationReason(BuildContext context, Map<String, dynamic> q) {
+  final reason = q['reason'];
+  if (reason is! String || reason.trim().isEmpty) return null;
+  // Only in the app's language: Tamil text in the English app (or English in the
+  // Tamil app) is left out rather than shown in the wrong language.
+  if ((context.l10n.localeName == 'ta') != hasTamilText(reason)) return null;
+  return reason.trim();
+}
+
+String clarificationOptionLabel(BuildContext context, Map<String, dynamic> q, String option) =>
+    _optionLabel(context, q, option);
+
+/// The words to show for an option. The server sometimes sends an option that
+/// was an object turned into text, e.g. `{'id': 'yes', 'text': 'Yes, includes
+/// non-payable items'}`; this returns just its text. The option itself is still
+/// what gets sent back as the answer, so the server matches it as before.
+String clarificationOptionText(String option) {
+  final trimmed = option.trim();
+  if (!trimmed.startsWith('{') || !trimmed.endsWith('}')) return option;
+  for (final key in const ['text', 'label', 'option', 'value']) {
+    final match = RegExp(
+      '[\'"]$key[\'"]\\s*:\\s*(?:\'((?:[^\'\\\\]|\\\\.)*)\'|"((?:[^"\\\\]|\\\\.)*)")',
+    ).firstMatch(trimmed);
+    final text = match?.group(1) ?? match?.group(2);
+    if (text != null && text.trim().isNotEmpty) {
+      return text.replaceAllMapped(RegExp(r'\\(.)'), (m) => m.group(1)!).trim();
+    }
+  }
+  return option;
+}
+
+/// Options such as "Enter the date" or "Other" need a typed or picked value.
+bool clarificationOptionNeedsInput(String option) {
+  final text = clarificationOptionText(option);
+  return !_SingleChoiceQuestionState._concreteDate.hasMatch(text) &&
+      _SingleChoiceQuestionState._inputPrompt.hasMatch(text);
+}
+
+/// Whether an input-needing option asks for a date (else free text).
+bool clarificationOptionIsDate(Map<String, dynamic> q, String option) {
+  final id = (q['id'] ?? '').toString().toLowerCase();
+  final title = (q['title'] ?? '').toString().toLowerCase();
+  final text = (q['canonicalQuestion'] ?? q['question'] ?? '').toString().toLowerCase();
+  return id.contains('date') ||
+      title.contains('date') ||
+      text.contains('date') ||
+      clarificationOptionText(option).toLowerCase().contains('date');
+}
+
+Future<DateTime?> pickClarificationDate(BuildContext context, Map<String, dynamic> q, {DateTime? current}) =>
+    _pickQuestionDate(context, q, current: current);
+
+/// Dates are sent in the format the server expects, e.g. 15-Jan-2025.
+String clarificationDateAnswer(DateTime date) => DateFormat('dd-MMM-yyyy', 'en_US').format(date);

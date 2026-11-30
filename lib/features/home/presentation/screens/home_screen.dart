@@ -214,7 +214,7 @@ class HomeScreen extends ConsumerWidget {
                       child: HomeReveal(
                         delay: 0,
                         duration: 350,
-                        child: HomeBackground(),
+                        child: _PullStretchBackground(),
                       ),
                     ),
                     Padding(
@@ -264,6 +264,29 @@ class HomeScreen extends ConsumerWidget {
           },
         ),
       ),
+    );
+  }
+}
+
+/// The Home artwork scrolls with the content. When the list is pulled down past
+/// the top (pull to refresh), it stretches upward by the same amount so the top
+/// of the screen stays covered instead of showing a blank strip.
+class _PullStretchBackground extends StatelessWidget {
+  const _PullStretchBackground();
+
+  @override
+  Widget build(BuildContext context) {
+    final position = Scrollable.maybeOf(context)?.position;
+    if (position == null) return const HomeBackground();
+    return ListenableBuilder(
+      listenable: position,
+      builder: (context, _) {
+        final pull = position.hasPixels ? math.max(0.0, -position.pixels) : 0.0;
+        return Transform.translate(
+          offset: Offset(0, -pull),
+          child: HomeBackground(extraHeight: pull),
+        );
+      },
     );
   }
 }
@@ -385,7 +408,8 @@ class _Header extends StatelessWidget {
             greeting,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.largeTitle.copyWith(color: c.textOnGradient),
+            // Same style as the "Recent checks" heading.
+            style: AppTextStyles.headline.copyWith(color: c.textOnGradient),
           ),
         ),
         const SizedBox(width: DsSpace.s8),

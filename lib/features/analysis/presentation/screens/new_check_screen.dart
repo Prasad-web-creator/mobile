@@ -1,4 +1,5 @@
 import 'package:claimsupport/core/localization/localization.dart';
+import 'dart:async';
 import 'dart:math';
 
 import 'package:dio/dio.dart';
@@ -21,10 +22,12 @@ import 'package:claimsupport/core/design/widgets/document_card.dart';
 import 'package:claimsupport/features/analysis/data/repositories/new_check_repository.dart';
 import 'package:claimsupport/features/analysis/presentation/widgets/analysis_exit_guard.dart';
 import 'package:claimsupport/features/analysis/presentation/widgets/document_consent.dart';
+import 'package:claimsupport/features/analysis/presentation/widgets/policy_details_questions.dart';
 import 'package:claimsupport/features/checks/presentation/check_completion_monitor.dart';
 import 'package:claimsupport/features/dashboard/presentation/controllers/dashboard_controller.dart';
 import 'package:claimsupport/features/documents/presentation/document_summary.dart';
 import 'package:claimsupport/features/policies/data/models/policy.dart';
+import 'package:claimsupport/features/policies/data/models/policy_continuity.dart';
 import 'package:claimsupport/features/policies/presentation/controllers/policy_controller.dart';
 import 'package:claimsupport/features/prescriptions/data/models/prescription.dart';
 import 'package:claimsupport/features/prescriptions/presentation/controllers/prescription_controller.dart';
@@ -58,11 +61,18 @@ class _NewCheckScreenState extends ConsumerState<NewCheckScreen> {
   Prescription? _treatment;
   final _newTreatments = <String, Prescription>{};
   final _newPolicies = <String, Policy>{};
+
+  /// What each newly added policy's document says about new / renewed, until
+  /// the policy-details questions are asked.
+  final _readings = <String, PolicyContinuityReading>{};
   late Set<String> _policyIds = widget.initialPolicyIds;
   bool _choosePolicies = false;
   bool _busy = false;
   bool _starting = false;
-  String? _pendingName;
+  _Incoming? _incoming;
+  final _readProgress = ValueNotifier<double>(0);
+  double _uploadShare = 0;
+  Timer? _readTimer;
   String? _message;
   bool _isError = false;
 
@@ -88,7 +98,43 @@ class _NewCheckScreenState extends ConsumerState<NewCheckScreen> {
   @override
   void dispose() {
     _removeExitGuard();
+    _readTimer?.cancel();
+    _readProgress.dispose();
     super.dispose();
+  }
+
+  /// Shows the document being added as a card at the top of Saved. Its bar
+  /// follows the upload, then eases on while the server reads the document,
+  /// slowing as it nears the end so it never claims to be done early.
+  void _startIncoming(String title) {
+    _readTimer?.cancel();
+    _uploadShare = 0;
+    _readProgress.value = 0.04;
+    setState(() => _incoming = _Incoming(title));
+    _readTimer = Timer.periodic(const Duration(milliseconds: 120), (_) {
+      final now = _readProgress.value;
+      _readProgress.value = _uploadShare < 1
+          ? max(now, 0.04 + 0.26 * _uploadShare)
+          : now + (0.92 - now) * 0.012;
+    });
+  }
+
+  void _onUploadProgress(double share) => _uploadShare = share;
+
+  /// Fills the bar, turns the card into the saved document, then hands over to
+  /// the ordinary row in the same place.
+  Future<void> _finishIncoming(String? id) async {
+    _readTimer?.cancel();
+    if (id == null) {
+      if (mounted) setState(() => _incoming = null);
+      return;
+    }
+    _readProgress.value = 1;
+    await Future<void>.delayed(const Duration(milliseconds: 480));
+    if (!mounted || _incoming == null) return;
+    setState(() => _incoming = _incoming!.done(id));
+    await Future<void>.delayed(const Duration(milliseconds: 700));
+    if (mounted && _incoming?.id == id) setState(() => _incoming = null);
   }
 
   Future<bool> _confirmStartingExit() {
@@ -152,10 +198,13 @@ class _NewCheckScreenState extends ConsumerState<NewCheckScreen> {
       error is DioException &&
       const {403, 404, 410}.contains(error.response?.statusCode);
 
-  Future<XFile?> _pickDocument(_DocumentSource source) async {
+  /// Policy files can be picked several at a time (up to the check's policy
+  /// limit), as in the app before the redesign; everything else is one file.
+  Future<List<XFile>> _pickDocuments(_DocumentSource source, int limit) async {
     if (source == _DocumentSource.file) {
       final picked = await FilePicker.pickFiles(
         type: FileType.custom,
+        allowMultiple: _choosePolicies,
         allowedExtensions: [
           'pdf',
           'jpg',
@@ -164,15 +213,17 @@ class _NewCheckScreenState extends ConsumerState<NewCheckScreen> {
           if (_choosePolicies) 'docx',
         ],
       );
-      return picked?.xFiles.singleOrNull;
+      final files = picked?.xFiles ?? const <XFile>[];
+      return files.take(_choosePolicies ? limit : 1).toList();
     }
-    return _imagePicker.pickImage(
+    final image = await _imagePicker.pickImage(
       source: source == _DocumentSource.camera
           ? ImageSource.camera
           : ImageSource.gallery,
       imageQuality: 95,
       requestFullMetadata: false,
     );
+    return [?image];
   }
 
   Future<bool?> _confirmDuplicateFile(
@@ -257,31 +308,36 @@ class _NewCheckScreenState extends ConsumerState<NewCheckScreen> {
     );
   }
 
-  Future<void> _savePolicyRecord(
+  Future<String?> _savePolicyRecord(
     NewCheckRepository repository,
     String jobId,
     String filename,
     List<int> bytes,
   ) async {
+    var reading = PolicyContinuityReading.empty;
     final policy = await repository.uploadPolicy(
       jobId: jobId,
       filename: filename,
       bytes: bytes,
+      onUploadProgress: _onUploadProgress,
+      onReading: (value) => reading = value,
     );
-    if (!mounted) return;
+    _readings[policy.id] = reading;
+    if (!mounted) return null;
     final existing = await repository.findDuplicatePolicyByNumber(policy);
-    if (!mounted) return;
+    if (!mounted) return null;
     if (existing != null) {
       final keepNew = await _confirmDuplicatePolicyNumber(policy, existing);
-      if (!mounted) return;
+      if (!mounted) return null;
       if (keepNew != true) {
+        _readings.remove(policy.id);
         await repository.discardPolicy(policy.id);
-        if (!mounted) return;
+        if (!mounted) return null;
         setState(() {
           _newPolicies[existing.id] = existing;
         });
         _showMessage(context.l10n.analysisKeptSavedPolicy, error: false);
-        return;
+        return null;
       }
     }
     setState(() {
@@ -289,9 +345,30 @@ class _NewCheckScreenState extends ConsumerState<NewCheckScreen> {
     });
     ref.invalidate(checkPoliciesProvider);
     ref.invalidate(policiesProvider);
+    return policy.id;
   }
 
-  Future<void> _saveTreatmentRecord(
+  /// Asks a newly added policy's new / renewed questions (only what its
+  /// document doesn't state) and stores the answers on the policy, so waiting
+  /// periods count from the right date. Closing the sheet keeps the document's.
+  Future<void> _completePolicyDetails(String policyId, NewCheckRepository repository) async {
+    final reading = _readings.remove(policyId);
+    final policy = _newPolicies[policyId];
+    if (reading == null || policy == null || !mounted) return;
+    final answers = await askPolicyDetails(
+      context,
+      reading,
+      policyName: DocumentSummary.policy(policy).title,
+    );
+    if (!mounted || !answers.hasAnswers) return;
+    try {
+      await repository.saveContinuity(policyId, answers);
+    } catch (_) {
+      _showMessage(context.l10n.sharedConfirmPolicyFailed, error: true);
+    }
+  }
+
+  Future<String?> _saveTreatmentRecord(
     NewCheckRepository repository,
     String jobId,
     String filename,
@@ -302,14 +379,16 @@ class _NewCheckScreenState extends ConsumerState<NewCheckScreen> {
       jobId: jobId,
       filename: filename,
       bytes: bytes,
+      onUploadProgress: _onUploadProgress,
     );
-    if (!mounted) return;
+    if (!mounted) return null;
     setState(() {
       _newTreatments[treatment.id] = treatment;
       if (selectInList) _treatment = treatment;
     });
     ref.invalidate(checkTreatmentsProvider);
     ref.invalidate(prescriptionProvider);
+    return treatment.id;
   }
 
   Future<void> _addDocument(AppRuntimeConfig config) async {
@@ -389,13 +468,49 @@ class _NewCheckScreenState extends ConsumerState<NewCheckScreen> {
         }
         return;
       }
-      final file = await _pickDocument(source);
-      if (!mounted || file == null) return;
+      final files = await _pickDocuments(source, config.maxPolicies);
+      if (!mounted || files.isEmpty) return;
+      if (files.length > 1 && files.length >= config.maxPolicies) {
+        _showMessage(config.policyLimitMessage, error: false);
+      }
+      // One consent covers everything picked together.
+      var consented = false;
+      Future<bool> consent() async =>
+          consented = consented || await confirmDocumentConsent(context);
+      for (final file in files) {
+        if (!mounted) return;
+        if (!await _addFile(file, repository, config, isPolicy, consent)) break;
+      }
+    } catch (_) {
+      _showMessage(context.l10n.analysisAddDocumentFailed, error: true);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          if (_incoming?.id == null) {
+            _readTimer?.cancel();
+            _incoming = null;
+          }
+        });
+      }
+    }
+  }
+
+  /// Adds one picked file: size and duplicate checks, consent, then upload with
+  /// its reading card. Returns false to stop a batch (consent declined).
+  Future<bool> _addFile(
+    XFile file,
+    NewCheckRepository repository,
+    AppRuntimeConfig config,
+    bool isPolicy,
+    Future<bool> Function() consent,
+  ) async {
+    try {
       final length = await file.length();
-      if (!mounted) return;
+      if (!mounted) return false;
       if (!config.acceptsFileSize(length)) {
         _showMessage(config.uploadLimitMessage, error: true);
-        return;
+        return true;
       }
 
       // Phase F §0.7: Warn before saving if a file with the same name & size is already saved.
@@ -404,18 +519,19 @@ class _NewCheckScreenState extends ConsumerState<NewCheckScreen> {
           file.name,
           length,
         );
-        if (!mounted) return;
+        if (!mounted) return false;
         if (existing != null) {
           final saveAnyway = await _confirmDuplicateFile(
             file.name,
             isPolicy: true,
           );
-          if (!mounted || saveAnyway == null) return;
+          if (!mounted) return false;
+          if (saveAnyway == null) return true;
           if (!saveAnyway) {
             setState(() {
               _newPolicies[existing.id] = existing;
             });
-            return;
+            return true;
           }
         }
       } else {
@@ -423,56 +539,61 @@ class _NewCheckScreenState extends ConsumerState<NewCheckScreen> {
           file.name,
           length,
         );
-        if (!mounted) return;
+        if (!mounted) return false;
         if (existing != null) {
           final saveAnyway = await _confirmDuplicateFile(
             file.name,
             isPolicy: false,
           );
-          if (!mounted || saveAnyway == null) return;
+          if (!mounted) return false;
+          if (saveAnyway == null) return true;
           if (!saveAnyway) {
             setState(() {
               _newTreatments[existing.id] = existing;
               _treatment = existing;
             });
-            return;
+            return true;
           }
         }
       }
 
-      if (!await confirmDocumentConsent(context) || !mounted) return;
+      if (!await consent() || !mounted) return false;
       final jobId = await _ensureJob(repository);
-      if (!mounted) return;
-      setState(
-        () => _pendingName = isPolicy
+      if (!mounted) return false;
+      _startIncoming(
+        isPolicy
             ? context.l10n.analysisNewPolicy
             : context.l10n.analysisNewPrescription,
       );
       final bytes = await file.readAsBytes();
 
-      if (isPolicy) {
-        await _savePolicyRecord(repository, jobId, file.name, bytes);
-      } else {
-        await _saveTreatmentRecord(repository, jobId, file.name, bytes);
-      }
+      final savedId = isPolicy
+          ? await _savePolicyRecord(repository, jobId, file.name, bytes)
+          : await _saveTreatmentRecord(repository, jobId, file.name, bytes);
+      // Finish this card before the next file starts its own.
+      await _finishIncoming(savedId);
       ref.invalidate(dashboardStatsProvider);
+      if (isPolicy && savedId != null) await _completePolicyDetails(savedId, repository);
     } on WrongDocumentTypeException catch (wrong) {
-      if (!mounted) return;
-      setState(() => _pendingName = null);
+      if (!mounted) return false;
+      _readTimer?.cancel();
+      setState(() => _incoming = null);
       final moveToRightList = await _confirmWrongDocumentType(
         detectedType: wrong.detectedType,
       );
-      if (!mounted || moveToRightList != true) return;
+      if (!mounted || moveToRightList != true) return true;
       final jobId = await _ensureJob(repository);
-      if (!mounted) return;
-      setState(
-        () => _pendingName = wrong.detectedType == 'policy'
+      if (!mounted) return false;
+      _startIncoming(
+        wrong.detectedType == 'policy'
             ? context.l10n.analysisNewPolicy
             : context.l10n.analysisNewPrescription,
       );
       if (wrong.detectedType == 'policy') {
-        await _savePolicyRecord(repository, jobId, wrong.filename, wrong.bytes);
+        final savedId = await _savePolicyRecord(repository, jobId, wrong.filename, wrong.bytes);
+        if (!mounted) return false;
         _showMessage(context.l10n.analysisSavedToPolicies, error: false);
+        if (savedId != null) await _completePolicyDetails(savedId, repository);
       } else {
         await _saveTreatmentRecord(
           repository,
@@ -502,13 +623,13 @@ class _NewCheckScreenState extends ConsumerState<NewCheckScreen> {
     } catch (_) {
       _showMessage(context.l10n.analysisAddDocumentFailed, error: true);
     } finally {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          _pendingName = null;
-        });
+      // A document still being read here failed or moved to the other list.
+      if (mounted && _incoming?.id == null) {
+        _readTimer?.cancel();
+        setState(() => _incoming = null);
       }
     }
+    return true;
   }
 
   Future<void> _start(List<String> selection) async {
@@ -596,10 +717,13 @@ class _NewCheckScreenState extends ConsumerState<NewCheckScreen> {
             ? ref.read(policiesProvider.notifier).cachedPage?.docs
             : null) ??
         const <Policy>[];
+    // Newest additions first, so a document being added and its saved row
+    // share the top slot.
     final treatments = {
+      for (final item in _newTreatments.values.toList().reversed) item.id: item,
       for (final item in savedTreatments)
-        if (item.id.isNotEmpty) item.id: item,
-      ..._newTreatments,
+        if (item.id.isNotEmpty && !_newTreatments.containsKey(item.id))
+          item.id: item,
     }.values;
     final selectedTreatment =
         _treatment ??
@@ -612,9 +736,10 @@ class _NewCheckScreenState extends ConsumerState<NewCheckScreen> {
             )
             .firstOrNull;
     final policies = {
+      for (final item in _newPolicies.values.toList().reversed) item.id: item,
       for (final item in savedPolicies)
-        if (item.id.isNotEmpty) item.id: item,
-      ..._newPolicies,
+        if (item.id.isNotEmpty && !_newPolicies.containsKey(item.id))
+          item.id: item,
     }.values;
     final eligible = policies
         .where(_policyAvailable)
@@ -626,7 +751,13 @@ class _NewCheckScreenState extends ConsumerState<NewCheckScreen> {
         .toSet();
     final interactionLocked = _busy || _starting;
     final message = _message;
-    final pendingName = _pendingName;
+    final incoming = _incoming;
+    final incomingId = incoming?.id;
+    final newPolicy = incomingId == null ? null : _newPolicies[incomingId];
+    final newTreatment = incomingId == null ? null : _newTreatments[incomingId];
+    final incomingSummary = _choosePolicies
+        ? (newPolicy == null ? null : DocumentSummary.policy(newPolicy))
+        : (newTreatment == null ? null : DocumentSummary.prescription(newTreatment));
     final type = _choosePolicies
         ? DocumentCardType.policy
         : DocumentCardType.prescription;
@@ -675,15 +806,6 @@ class _NewCheckScreenState extends ConsumerState<NewCheckScreen> {
               onTap: interactionLocked ? null : () => _addDocument(config),
             ),
             const SizedBox(height: DsSpace.s8),
-            if (pendingName != null) ...[
-              AppDocumentRow(
-                type: type,
-                title: pendingName,
-                state: AppDocumentState.reading,
-                onTap: null,
-              ),
-              const SizedBox(height: DsSpace.s8),
-            ],
             if (message != null) ...[
               AppInlineBanner(
                 kind: _isError
@@ -703,6 +825,19 @@ class _NewCheckScreenState extends ConsumerState<NewCheckScreen> {
               ),
             ),
             const SizedBox(height: DsSpace.s8),
+            if (incoming != null) ...[
+              _IncomingRow(
+                key: const ValueKey('incoming-document'),
+                type: type,
+                title: incoming.title,
+                summary: incomingSummary,
+                selected: _choosePolicies
+                    ? selected.contains(incomingId)
+                    : selectedTreatment?.id == incomingId,
+                progress: _readProgress,
+              ),
+              const SizedBox(height: DsSpace.s8),
+            ],
             if (_choosePolicies) ...[
               if (policiesState?.hasError == true)
                 _LoadIssue(
@@ -712,7 +847,7 @@ class _NewCheckScreenState extends ConsumerState<NewCheckScreen> {
                 ),
               if (policiesState?.isLoading == true && policies.isEmpty)
                 const _DocumentPlaceholder(),
-              for (final policy in policies) ...[
+              for (final policy in policies.where((p) => p.id != incomingId)) ...[
                 _ChoiceRow(
                   summary: DocumentSummary.policy(policy),
                   selected: selected.contains(policy.id),
@@ -735,7 +870,7 @@ class _NewCheckScreenState extends ConsumerState<NewCheckScreen> {
                 ),
               if (treatmentsState.isLoading && treatments.isEmpty)
                 const _DocumentPlaceholder(),
-              for (final treatment in treatments) ...[
+              for (final treatment in treatments.where((t) => t.id != incomingId)) ...[
                 _ChoiceRow(
                   summary: DocumentSummary.prescription(treatment),
                   selected: selectedTreatment?.id == treatment.id,
@@ -774,6 +909,60 @@ class _NewCheckScreenState extends ConsumerState<NewCheckScreen> {
       ),
     );
   }
+}
+
+/// A document being added: the reading card with its progress, then the same
+/// card showing the saved document once it has been read.
+class _Incoming {
+  const _Incoming(this.title, [this.id]);
+
+  final String title;
+  final String? id;
+
+  _Incoming done(String id) => _Incoming(title, id);
+}
+
+class _IncomingRow extends StatelessWidget {
+  const _IncomingRow({
+    super.key,
+    required this.type,
+    required this.title,
+    required this.summary,
+    required this.selected,
+    required this.progress,
+  });
+
+  final DocumentCardType type;
+  final String title;
+  final DocumentSummary? summary;
+  final bool selected;
+  final ValueListenable<double> progress;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<double>(
+    valueListenable: progress,
+    builder: (context, value, _) {
+      final summary = this.summary;
+      return summary == null
+          ? AppDocumentRow(
+              type: type,
+              title: title,
+              state: AppDocumentState.reading,
+              progress: value,
+              onTap: null,
+            )
+          : AppDocumentRow(
+              type: summary.type,
+              title: summary.title,
+              meta: summary.meta,
+              timestamp: summary.timestamp,
+              state: summary.state,
+              selected: selected,
+              checkbox: summary.type == DocumentCardType.policy,
+              onTap: null,
+            );
+    },
+  );
 }
 
 class _ChoiceRow extends StatelessWidget {

@@ -287,9 +287,11 @@ void main() {
           ),
         ),
       );
-      expect(find.text('Less than 8.5 dioptres · Not covered'), findsOneWidget);
-      expect(find.text('8.5 dioptres or more · Covered'), findsOneWidget);
-      final unknown = find.text("Don't know · Needs verification");
+      // Options read as plain answers, without the result each leads to.
+      expect(find.text('Less than 8.5 dioptres'), findsOneWidget);
+      expect(find.text('8.5 dioptres or more'), findsOneWidget);
+      expect(find.textContaining(' · '), findsNothing);
+      final unknown = find.text("Don't know");
       expect(unknown, findsOneWidget);
       await tester.tap(unknown);
       await tester.pump();
@@ -383,7 +385,7 @@ void main() {
           lessThan(tester.getTopLeft(_row('Example treatment')).dy),
         );
         expect(find.byType(HomeBackground), findsNothing);
-        expect(find.text('Today   03 : 55 PM').hitTestable(), findsOneWidget);
+        expect(find.text('Today, 3:55 PM').hitTestable(), findsOneWidget);
         await tester.pump();
         await tester.tap(_row('Example treatment'));
         await tester.pumpAndSettle();
@@ -697,7 +699,7 @@ void main() {
           find
               .descendant(
                 of: _row(treatment),
-                matching: find.text('Today   03 : 35 PM'),
+                matching: find.text('Today, 3:35 PM'),
               )
               .hitTestable(),
           findsOneWidget,

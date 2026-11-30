@@ -112,7 +112,7 @@ void main() {
         ),
       ),
     );
-    final newCheck = find.bySemanticsLabel('New check');
+    final newCheck = find.bySemanticsLabel('Check coverage');
 
     for (final inset in [0.0, 24.0, 34.0, 48.0]) {
       tester.view.viewPadding = FakeViewPadding(bottom: inset);
@@ -194,7 +194,7 @@ void main() {
 
       expect(find.byType(HomeBackground), findsNothing);
       await tester.tap(find.bySemanticsLabel('Home'));
-      await tester.tap(find.bySemanticsLabel('New check'));
+      await tester.tap(find.bySemanticsLabel('Check coverage'));
       expect(tab, 0);
       expect(checksStarted, 1);
       await tester.pumpAndSettle();
@@ -202,15 +202,15 @@ void main() {
       await tester.drag(find.byType(ListView), const Offset(0, -130));
       await tester.pumpAndSettle();
       final navSemantics = find.ancestor(
-        of: find.bySemanticsLabel('New check'),
+        of: find.bySemanticsLabel('Check coverage'),
         matching: find.byType(ExcludeSemantics),
       );
       expect(tester.widget<ExcludeSemantics>(navSemantics.first).excluding, isTrue);
-      expect(find.bySemanticsLabel('New check').hitTestable(), findsNothing);
+      expect(find.bySemanticsLabel('Check coverage').hitTestable(), findsNothing);
       await tester.drag(find.byType(ListView), const Offset(0, 50));
       await tester.pumpAndSettle();
       expect(tester.widget<ExcludeSemantics>(navSemantics.first).excluding, isFalse);
-      expect(find.bySemanticsLabel('New check').hitTestable(), findsOneWidget);
+      expect(find.bySemanticsLabel('Check coverage').hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -426,7 +426,7 @@ void main() {
     final entrance = tester.widget<HomeEntrance>(find.byType(HomeEntrance)).progress;
     expect(entrance.value, 1);
     void expectPlainNavLabels() {
-      for (final label in ['Home', 'History', 'New check']) {
+      for (final label in ['Home', 'History', 'Check coverage']) {
         final text = find.descendant(of: find.byType(FloatingNavBar), matching: find.text(label));
         final richText = tester.widget<RichText>(find.descendant(of: text, matching: find.byType(RichText)));
         expect(richText.text.style?.decoration, TextDecoration.none, reason: label);
@@ -445,7 +445,7 @@ void main() {
     expect(tester.widget<FloatingNavBar>(find.byType(FloatingNavBar)), isNotNull);
     final historyList = find.byType(ListView).last;
     expect(tester.widget<ListView>(historyList).padding!.resolve(TextDirection.ltr).bottom, greaterThan(80));
-    await tester.tap(find.bySemanticsLabel('New check'));
+    await tester.tap(find.bySemanticsLabel('Check coverage'));
     await tester.pumpAndSettle();
     expect(find.byType(FlowShell), findsOneWidget);
     expect(find.text('Select prescription'), findsOneWidget);

@@ -3,6 +3,7 @@ import 'package:claimsupport/features/summary/presentation/widgets/localized_pol
 import 'package:claimsupport/core/localization/translation_mapper.dart';
 import 'dart:math' as math;
 
+import 'package:claimsupport/core/design/widgets/app_expandable.dart';
 import 'package:claimsupport/core/design/app_icons.dart';
 import 'package:claimsupport/core/utils/activity_timestamp.dart';
 import 'package:claimsupport/core/design/design.dart';
@@ -18,6 +19,7 @@ import 'package:claimsupport/features/analysis_reports/data/models/analysis_repo
 import 'package:claimsupport/features/home/data/check_summary.dart';
 import 'package:claimsupport/features/summary/data/policy_evidence.dart';
 import 'package:claimsupport/features/summary/presentation/widgets/policy_continuity_card.dart';
+import 'package:claimsupport/features/summary/presentation/widgets/report_sections.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -250,11 +252,11 @@ class _CoverageCheckReportState extends State<CoverageCheckReport> {
         return PushedShell(
           title: displayTitle,
           subtitle: meta.join(' · '),
-          titleStyle: AppTextStyles.title.copyWith(
-            fontSize: 28,
-            height: 34 / 28,
-            color: c.textPrimary,
-          ),
+          // Treatment names can be long ("Acute Appendicitis with Appendicolith
+          // (ICD-10: K35.80)"), so the heading is the 22pt title, not a screen
+          // title, and stops at three lines; the full name stays in Documents.
+          titleStyle: AppTextStyles.title.copyWith(color: c.textPrimary),
+          titleMaxLines: 3,
           onBack: widget.onBack,
           body: ListView(
             padding: const EdgeInsets.only(bottom: DsSpace.sectionGap),
@@ -368,12 +370,45 @@ class _CoverageCheckReportState extends State<CoverageCheckReport> {
                           reportLanguageName(context.l10n, language),
                         ),
                       ),
+                    ReportConfirmCard(
+                      items: items,
+                      language: language,
+                      onOpenClauses: (item) => _openClauses(
+                        context,
+                        reportItemName(context.l10n, language, item),
+                        evidence!.clausesFor(item),
+                        // Same wording the item's own link used to show.
+                        ((language == context.l10n.localeName)
+                                ? _text(item['localizedPolicyEvidence'])
+                                : null) ??
+                            (context.l10n.localeName == 'en'
+                                ? _text(item['policyEvidence'])
+                                : null) ??
+                            reportNarrative(
+                              context.l10n,
+                              language,
+                              item['coverageStatusReason'] ?? item['explanation'] ?? item['reason'],
+                              item['localizedStatusReason'],
+                            ),
+                        language: language,
+                      ),
+                    ),
+                    // Answers can change the result, so they sit right under it.
+                    if (report != null)
+                      ReportAnswers(answers: report['clarificationAnswersUsed'], language: language),
                     if (items.isNotEmpty) ...[
-                      Text(
-                        context.l10n.analysisWhatWasChecked,
-                        style: AppTextStyles.subheadStrong.copyWith(
-                          color: c.textPrimary,
-                        ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: DsSpace.s6,
+                        children: [
+                          Text(
+                            context.l10n.analysisWhatWasChecked,
+                            style: AppTextStyles.subheadStrong.copyWith(
+                              color: c.textPrimary,
+                            ),
+                          ),
+                          ReportStatusCounts(items: items),
+                        ],
                       ),
                       DecoratedBox(
                         decoration: ShapeDecoration(
@@ -404,12 +439,26 @@ class _CoverageCheckReportState extends State<CoverageCheckReport> {
                         ),
                       ),
                     ],
+                    if (report != null && kReportShowTerms) ...[
+                      ReportMajorTerms(
+                        terms: report['majorTerms'],
+                        language: language,
+                        onOpenWording: (heading, clause) =>
+                            _openClauses(context, heading, [clause], null, language: language),
+                      ),
+                    ],
                     if (continuity is Map &&
                         _text(continuity['status']) != null)
                       PolicyContinuityCard(
                         continuity: Map<String, dynamic>.from(continuity),
                         isDark: Theme.of(context).brightness == Brightness.dark,
                       ),
+                    if (report != null) ...[
+                      if (kReportShowNextSteps)
+                        ReportNextSteps(steps: report['nextSteps'], language: language),
+                      if (kReportShowCostEstimate)
+                        ReportCostEstimate(summary: report['financialSummary'], language: language),
+                    ],
                     if (hasTreatment && widget.onOpenTreatment != null ||
                         widget.onOpenPolicy != null) ...[
                       AppSectionHeader(title: context.l10n.analysisDocuments),
@@ -450,12 +499,15 @@ class _CoverageCheckReportState extends State<CoverageCheckReport> {
                         ],
                       ),
                     ],
-                    Text(
-                      context.l10n.analysisCheckDisclaimer,
-                      style: AppTextStyles.captionRegular.copyWith(
-                        color: c.textSecondary,
+                    const ReportDisclaimer(),
+                    if (reportCheckedIn(context, report?['processingTimeMs'])
+                        case final checkedIn?)
+                      Text(
+                        checkedIn,
+                        style: AppTextStyles.captionRegular.copyWith(
+                          color: c.textTertiary,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -618,44 +670,12 @@ List<Widget> _verificationDetails(
   final style = AppTextStyles.subheadRegular.copyWith(
     color: context.colors.textPrimary,
   );
-  final details = <Widget>[];
-  for (final item in items) {
-    if (_itemStatus(item) != CheckStatusKind.verification) continue;
-    final condition = reportNarrative(
-      l10n,
-      language,
-      item['verificationCondition'],
-      item['localizedVerificationCondition'],
-    );
-    final reason = _itemReason(context, language, item);
-    final localizedClause = language == l10n.localeName
-        ? _text(item['localizedVerificationClause'])
-        : null;
-    final clause = localizedClause ?? _text(item['verificationClause']);
-    if (condition == null && reason == null && clause == null) continue;
-    details.add(
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: DsSpace.s4,
-        children: [
-          Text(
-            reportItemName(l10n, language, item),
-            style: AppTextStyles.subheadStrong.copyWith(
-              color: context.colors.textPrimary,
-            ),
-          ),
-          if (condition != null) Text(condition, style: style),
-          if (reason != null &&
-              (condition == null ||
-                  !condition.contains(reason) && !reason.contains(condition)))
-            Text(reason, style: style),
-          if (clause != null)
-            Text('${l10n.analysisClauseLabel}$clause', style: style),
-        ],
-      ),
-    );
+  // Items that need verification are listed (condition, reason, clause) by
+  // ReportConfirmCard; the result card only explains a verification status
+  // that no single item accounts for.
+  if (items.any((item) => _itemStatus(item) == CheckStatusKind.verification)) {
+    return const [];
   }
-  if (details.isNotEmpty) return details;
   final coverage = report?['coverageAnalysis'];
   final summary =
       _text(report?['summary']) ??
@@ -727,18 +747,10 @@ class _ComparisonRow extends StatelessWidget {
       _ when needsVerification => context.l10n.analysisNeedsVerification,
       _ => localizedCheckStatus(context.l10n, raw),
     };
-    final clauses = expanded
-        ? evidence.clausesFor(item)
-        : const <Map<String, dynamic>>[];
+    // Built even while closed so the body can animate shut with its content.
+    final clauses = evidence.clausesFor(item);
+    final motion = DsMotion.reduced(context) ? Duration.zero : DsMotion.slow;
     final reason = _itemReason(context, language, item);
-    final condition = needsVerification
-        ? reportNarrative(
-            context.l10n,
-            language,
-            item['verificationCondition'],
-            item['localizedVerificationCondition'],
-          )
-        : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -782,47 +794,34 @@ class _ComparisonRow extends StatelessWidget {
                           ),
                         ],
                       ),
-                      if (needsVerification && reason != null)
-                        Text(
-                          reason,
-                          style: AppTextStyles.reportBody.copyWith(
-                            color: c.textSecondary,
-                          ),
-                        ),
-                      if (condition != null &&
-                          !(reason?.contains(condition) ?? false))
-                        Text(
-                          condition,
-                          style: AppTextStyles.reportBody.copyWith(
-                            color: c.textPrimary,
-                          ),
-                        ),
                     ],
                   ),
                 ),
-                RotatedBox(
-                  quarterTurns: expanded ? 2 : 0,
+                AnimatedRotation(
+                  turns: expanded ? 0.5 : 0,
+                  duration: motion,
+                  curve: DsMotion.slowCurve,
                   child: Icon(AppIcons.caretDown, color: c.iconDefault),
                 ),
               ],
             ),
           ),
         ),
-        if (expanded)
-          Padding(
+        AppExpandable(
+          expanded: expanded,
+          child: Padding(
             padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (!needsVerification && reason != null)
-                  Text(
-                    reason,
-                    style: AppTextStyles.subheadRegular.copyWith(
-                      height: 22 / 15,
-                      color: c.textPrimary,
-                    ),
-                  ),
-                AppLink(
+                if (reason != null) ReportReasonList(reason: reason),
+                Padding(
+                  padding: const EdgeInsets.only(top: DsSpace.s12),
+                  child: ReportItemFacts(item: item, language: language),
+                ),
+                // Only when the analysis cited clauses for this item.
+                if (clauses.isNotEmpty)
+                  AppLink(
                   label: clauses.isEmpty
                       ? context.l10n.analysisSeeClauses
                       : context.l10n.analysisSeeClauseCount(clauses.length),
@@ -844,6 +843,7 @@ class _ComparisonRow extends StatelessWidget {
               ],
             ),
           ),
+        ),
       ],
     );
   }

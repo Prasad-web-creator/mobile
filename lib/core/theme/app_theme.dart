@@ -98,7 +98,11 @@ class AppTheme {
       useMaterial3: true,
       brightness: b,
       colorScheme: scheme,
-      textTheme: text.apply(fontFamilyFallback: AppTextStyles.tamilFallback),
+      // In Tamil, older Material text uses Noto Sans Tamil too, without the
+      // Latin scale's negative tracking.
+      textTheme: AppTextStyles.isTamil
+          ? text.apply(fontFamily: AppTextStyles.tamil, fontFamilyFallback: const [AppTextStyles.sans])
+          : text.apply(fontFamilyFallback: AppTextStyles.tamilFallback),
       primaryColor: p.primary,
       scaffoldBackgroundColor: p.background,
       canvasColor: p.background,

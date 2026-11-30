@@ -96,7 +96,7 @@ void main() {
 
     final summary = DocumentSummary.prescription(typed, now: today);
     expect(summary.meta, 'Typed by you');
-    expect(summary.timestamp, 'Today   03 : 35 PM');
+    expect(summary.timestamp, 'Today, 3:35 PM');
     final fallback = DocumentSummary.prescription(priorVisit, now: today);
     expect(fallback.meta, 'For Sample patient');
     expect(fallback.timestamp, '25 Nov 2026');

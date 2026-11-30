@@ -104,7 +104,11 @@ void main() {
       );
       await tester.pumpWidget(screen(const PrescriptionListScreen()));
       await _prepare(tester, brightness);
-      expect(find.text('1 saved'), findsOneWidget);
+      // Prescriptions show the count in the "All" chip instead of "N saved".
+      expect(
+        tester.widget<AppFilterChipRow<String>>(find.byType(AppFilterChipRow<String>)).counts['All'],
+        1,
+      );
       expect(find.byType(FloatingNavBar), findsNothing);
       await tester.tap(find.byType(AppDocumentRow));
       await tester.pumpAndSettle();
@@ -249,21 +253,25 @@ void main() {
     await tester.pumpAndSettle();
     final filters = find.byType(AppFilterChipRow<String>);
     expect(tester.widget<AppFilterChipRow<String>>(filters).selected, 'All');
-    expect(find.text('2 saved'), findsOneWidget);
+    // The count sits in the "All" chip; there's no "N saved" line to jump.
+    expect(tester.widget<AppFilterChipRow<String>>(filters).counts['All'], 2);
+    expect(find.text('2 saved'), findsNothing);
     expect(find.text('Uploaded treatment'), findsOneWidget);
     await tester.tap(find.text('Manual'));
     await tester.pumpAndSettle();
     expect(tester.widget<AppFilterChipRow<String>>(filters).selected, 'Manual');
-    expect(find.text('1 saved'), findsOneWidget);
+    // Picking a filter doesn't change the counts.
+    expect(tester.widget<AppFilterChipRow<String>>(filters).counts['All'], 2);
     expect(find.text('Typed treatment'), findsOneWidget);
     expect(find.text('Uploaded treatment'), findsNothing);
     await tester.tap(find.text('Uploaded'));
     await tester.pumpAndSettle();
     expect(find.text('Uploaded treatment'), findsOneWidget);
     expect(find.text('Typed treatment'), findsNothing);
-    await tester.tap(find.text('All'));
+    // The chip reads "All  2", so tap it by its label.
+    await tester.tap(find.descendant(of: filters, matching: find.bySemanticsLabel('All')));
     await tester.pumpAndSettle();
-    expect(find.text('2 saved'), findsOneWidget);
+    expect(tester.widget<AppFilterChipRow<String>>(filters).counts['All'], 2);
   });
 
   testWidgets('saved policy and prescription sheets open the matching original file', (tester) async {

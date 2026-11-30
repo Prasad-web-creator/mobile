@@ -18,10 +18,10 @@ import 'package:claimsupport/core/design/design.dart';
 import 'package:claimsupport/features/documents/presentation/screens/documents_screen.dart';
 import 'package:claimsupport/features/documents/presentation/saved_list_actions.dart';
 import 'package:claimsupport/features/prescriptions/presentation/screens/typed_prescription_screen.dart';
+import 'package:claimsupport/features/policies/presentation/screens/policy_benefits_screen.dart';
+import 'package:claimsupport/features/policies/data/models/policy.dart';
 import 'package:claimsupport/features/upload/presentation/screens/upload_prescription_screen.dart';
 import 'package:claimsupport/features/upload/presentation/screens/upload_policy_screen.dart';
-import 'package:claimsupport/features/analysis/presentation/screens/consent_screen.dart';
-import 'package:claimsupport/features/analysis/presentation/screens/analysis_screen.dart';
 import 'package:claimsupport/features/analysis/presentation/screens/multi_analysis_screen.dart';
 import 'package:claimsupport/features/summary/presentation/screens/summary_screen.dart';
 import 'package:claimsupport/features/analyses_reports/presentation/screens/analyses_reports_screen.dart';
@@ -121,6 +121,13 @@ class AppRouter {
           ),
           GoRoute(path: '/prescriptions/type', builder: (_, _) => const TypedPrescriptionScreen()),
           GoRoute(
+            path: '/policies/:policyId/benefits',
+            builder: (context, state) => PolicyBenefitsScreen(
+              policyId: state.pathParameters['policyId'] ?? '',
+              policy: state.extra is Policy ? state.extra as Policy : null,
+            ),
+          ),
+          GoRoute(
             path: '/check/processing/:jobId',
             onExit: confirmAnalysisRouteExit,
             builder: (context, state) {
@@ -152,18 +159,14 @@ class AppRouter {
             builder: (context, state) => const AppDesignSurface(child: ProfileScreen()),
             routes: [GoRoute(path: 'edit-name', builder: (_, _) => const EditNameScreen())],
           ),
-          GoRoute(
-            path: '/consent',
-            builder: (context, state) => const AppDesignSurface(child: ConsentScreen()),
-          ),
+          // Retired before-redesign screens: consent now happens in New check,
+          // and checks run on the processing screen. Old links land there.
+          GoRoute(path: '/consent', redirect: (context, state) => '/check/new'),
           GoRoute(
             path: '/upload-policy',
             builder: (context, state) => const AppDesignSurface(child: UploadPolicyScreen()),
           ),
-          GoRoute(
-            path: '/analysis',
-            builder: (context, state) => const AppDesignSurface(child: AnalysisScreen()),
-          ),
+          GoRoute(path: '/analysis', redirect: (context, state) => '/check/new'),
           GoRoute(
             path: '/analysis-multi',
             redirect: (_, state) {

@@ -5,14 +5,20 @@ String reportLanguage(Object? value) => value == 'ta' ? 'ta' : 'en';
 
 bool hasTamilText(String value) => RegExp(r'[\u0B80-\u0BFF]').hasMatch(value);
 
+/// The backend's rule checks prefix sentences with a tag such as
+/// "[Patient Name] Patient 'X' is not listed…". The sentence already says what
+/// it is about, so the tag is dropped.
+String tidyReportText(String text) =>
+    text.replaceAll(RegExp(r'\[[A-Z][A-Za-z /&-]{1,40}\]\s*'), '').trim();
+
 String? reportNarrative(
   AppLocalizations l10n,
   String language,
   Object? source, [
   Object? translation,
 ]) {
-  final original = source?.toString().trim() ?? '';
-  final localized = translation?.toString().trim() ?? '';
+  final original = tidyReportText(source?.toString() ?? '');
+  final localized = tidyReportText(translation?.toString() ?? '');
   if (language != l10n.localeName) return original.isEmpty ? null : original;
   if (localized.isNotEmpty && (language == 'en' || hasTamilText(localized)))
     return localized;

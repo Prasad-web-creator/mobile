@@ -765,14 +765,14 @@ class AppLocalizationsTa extends AppLocalizations {
   String get analysisSpecifyDetails => 'விவரங்களைக் குறிப்பிடவும்…';
 
   @override
-  String get analysisStartCheck => 'சரிபார்ப்பைத் தொடங்கவும்';
+  String get analysisStartCheck => 'காப்பீட்டைச் சரிபார்';
 
   @override
   String get analysisStartFailed =>
       'சரிபார்ப்பைத் தொடங்க முடியவில்லை. மீண்டும் முயலவும்.';
 
   @override
-  String get analysisStartNewCheck => 'புதிய சரிபார்ப்பைத் தொடங்கவும்';
+  String get analysisStartNewCheck => 'மீண்டும் காப்பீட்டைச் சரிபார்';
 
   @override
   String get analysisStartWithDocuments =>
@@ -1640,7 +1640,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get sharedHistory => 'வரலாறு';
 
   @override
-  String get sharedNewCheck => 'புதிய சரிபார்ப்பு';
+  String get sharedNewCheck => 'காப்பீடு சரிபார்';
 
   @override
   String get sharedSelectPrescription => 'மருந்துச் சீட்டைத் தேர்வுசெய்க';
@@ -1699,11 +1699,10 @@ class AppLocalizationsTa extends AppLocalizations {
   String get sharedDocuments => 'ஆவணங்கள்';
 
   @override
-  String get sharedKnowYourCover =>
-      'கட்டணம் செலுத்தும் முன் உங்கள் காப்பீட்டுப் பாதுகாப்பை அறியுங்கள்';
+  String get sharedKnowYourCover => 'கட்டணத்துக்கு முன் காப்பீட்டை அறியுங்கள்';
 
   @override
-  String get sharedFirstCheck => 'முதல் சரிபார்ப்பைத் தொடங்குங்கள்';
+  String get sharedFirstCheck => 'காப்பீட்டைச் சரிபாருங்கள்';
 
   @override
   String get sharedHi => 'வணக்கம்';
@@ -1753,7 +1752,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get sharedExitSelection => 'தேர்விலிருந்து வெளியேறவும்';
 
   @override
-  String get sharedSelectAll => 'அனைத்தையும் தேர்வுசெய்க';
+  String get sharedSelectAll => 'அனைத்தும் தேர்வு';
 
   @override
   String get sharedSelectAllFailed =>
@@ -1968,6 +1967,13 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get sharedPolicyDetails => 'உங்கள் காப்பீட்டு விவரங்கள்';
+
+  @override
+  String get policyDetailsTitle => 'இந்தக் காப்பீடு பற்றி';
+
+  @override
+  String get policyDetailsWhy =>
+      'காத்திருப்புக் காலங்கள் இந்தக் காப்பீடு முதன்முதலில் எடுக்கப்பட்ட தேதியிலிருந்து கணக்கிடப்படும். எனவே எது காப்பீட்டில் அடங்கும் என்பதை இது தீர்மானிக்கலாம்.';
 
   @override
   String get sharedDone => 'முடிந்தது';
@@ -2198,7 +2204,7 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String sharedSelectedCount(int count) {
-    return '$count தேர்ந்தெடுக்கப்பட்டுள்ளன';
+    return '$count தேர்வு';
   }
 
   @override
@@ -2510,4 +2516,357 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get analysisViewOriginalOptions =>
       'அசல் பதில் விருப்பங்களைப் பார்க்கவும்';
+
+  @override
+  String get continuityTitle => 'பாலிசி தொடர்ச்சி';
+
+  @override
+  String get continuityVerified => 'காப்பீட்டில் இடைவெளி இல்லை';
+
+  @override
+  String get continuityGap => 'காப்பீட்டில் இடைவெளி உள்ளது';
+
+  @override
+  String get continuityConflict => 'தேதிகள் பொருந்தவில்லை';
+
+  @override
+  String get continuityUnknown => 'தொடர்ச்சியை உறுதிசெய்ய முடியவில்லை';
+
+  @override
+  String get continuityFirstStart => 'முதல் தொடக்கம்';
+
+  @override
+  String get continuityEarliestOnRecord => 'பதிவில் உள்ள முந்தைய தேதி';
+
+  @override
+  String get continuityUnbrokenSince => 'இடைவெளியின்றி தொடங்கியது';
+
+  @override
+  String get continuityCurrentPeriod => 'தற்போதைய காலம்';
+
+  @override
+  String get continuityClaimDate => 'கோரிக்கைத் தேதி';
+
+  @override
+  String get continuityBreaks => 'காப்பீட்டு இடைவெளிகள்';
+
+  @override
+  String get continuityMismatches => 'பொருந்தாதவை';
+
+  @override
+  String get continuityMissing => 'இல்லாத விவரங்கள்';
+
+  @override
+  String checkPoliciesChecked(int done, int total) {
+    return '$total பாலிசிகளில் $done சரிபார்க்கப்பட்டது';
+  }
+
+  @override
+  String get questionsTitleOne => 'ஒரு சிறிய கேள்வி';
+
+  @override
+  String get questionsTitleMany => 'சில சிறிய கேள்விகள்';
+
+  @override
+  String questionsFor(String policy) {
+    return '$policy பாலிசிக்கு';
+  }
+
+  @override
+  String questionsCounter(int current, int total) {
+    return '$total-இல் $current';
+  }
+
+  @override
+  String get questionsWhy => 'ஏன் கேட்கிறோம்';
+
+  @override
+  String get questionsNext => 'அடுத்து';
+
+  @override
+  String get questionsCheckAgain => 'மீண்டும் சரிபார்க்கவும்';
+
+  @override
+  String get questionsPickDate => 'தேதியைத் தேர்ந்தெடுக்கவும்';
+
+  @override
+  String get questionsSelectAll => 'பொருந்தும் அனைத்தையும் தேர்ந்தெடுக்கவும்';
+
+  @override
+  String get reportConfirmTitle => 'உறுதிசெய்ய வேண்டியவை';
+
+  @override
+  String get reportConfirmHint =>
+      'கோரிக்கைக்கு முன் இவற்றை உங்கள் காப்பீட்டு நிறுவனம் அல்லது மருத்துவமனையிடம் சரிபார்க்கவும்.';
+
+  @override
+  String get reportClause => 'பாலிசி விதி';
+
+  @override
+  String get reportCoPayment => 'இணைக் கட்டணம்';
+
+  @override
+  String get reportDeductible => 'கழிவுத் தொகை';
+
+  @override
+  String get reportTermsTitle => 'இந்த முடிவை எடுத்த விதிமுறைகள்';
+
+  @override
+  String get reportAnswersTitle => 'உங்கள் பதில்கள்';
+
+  @override
+  String get reportNextSteps => 'அடுத்த படிகள்';
+
+  @override
+  String get reportCostEstimate => 'செலவு மதிப்பீடு';
+
+  @override
+  String get reportEstimatedBill => 'மதிப்பிடப்பட்ட பில்';
+
+  @override
+  String get reportPolicyMayPay => 'பாலிசி செலுத்தக்கூடியது';
+
+  @override
+  String get reportYouMayPay => 'நீங்கள் செலுத்தக்கூடியது';
+
+  @override
+  String get reportRoomRent => 'அறை வாடகை';
+
+  @override
+  String get reportNotes => 'குறிப்புகள்';
+
+  @override
+  String get reportEstimateDisclaimer =>
+      'உங்கள் ஆவணங்களிலிருந்து பெறப்பட்ட மதிப்பீடு. இறுதித் தொகையை உங்கள் காப்பீட்டு நிறுவனம் முடிவு செய்யும்.';
+
+  @override
+  String reportCheckedIn(String seconds) {
+    return '$seconds வினாடிகளில் சரிபார்க்கப்பட்டது';
+  }
+
+  @override
+  String get sharedDetailsToConfirm => 'உறுதிசெய்ய வேண்டிய விவரங்கள்';
+
+  @override
+  String get docPolicyName => 'பாலிசி பெயர்';
+
+  @override
+  String get docMaxClaim => 'அதிகபட்சக் கோரிக்கை';
+
+  @override
+  String get docHospital => 'மருத்துவமனை';
+
+  @override
+  String get docDiagnosis => 'நோயறிதல்';
+
+  @override
+  String get docTests => 'பரிசோதனைகள்';
+
+  @override
+  String get docMedicines => 'மருந்துகள்';
+
+  @override
+  String get docSymptoms => 'அறிகுறிகள்';
+
+  @override
+  String get docHospitalStay => 'மருத்துவமனையில் தங்குதல்';
+
+  @override
+  String get docNeeded => 'தேவை';
+
+  @override
+  String get docNotNeeded => 'தேவையில்லை';
+
+  @override
+  String get docEstimate => 'மதிப்பீடு';
+
+  @override
+  String get benefitsTitle => 'பலன்கள்';
+
+  @override
+  String get benefitsSee => 'பலன்களைப் பார்க்கவும்';
+
+  @override
+  String get benefitsWhosCovered => 'யார் காப்பீட்டில் உள்ளனர்';
+
+  @override
+  String get benefitsWhatsCovered => 'எவை காப்பீட்டில் உள்ளன';
+
+  @override
+  String get benefitsLimits => 'வரம்புகள் மற்றும் செலவுகள்';
+
+  @override
+  String get benefitsWaiting => 'காத்திருப்புக் காலங்கள்';
+
+  @override
+  String get benefitsLists => 'சிகிச்சைகள் மற்றும் நோய்கள்';
+
+  @override
+  String get benefitsCoveredTreatments => 'காப்பீட்டில் உள்ள சிகிச்சைகள்';
+
+  @override
+  String get benefitsCoveredConditions => 'காப்பீட்டில் உள்ள நோய்கள்';
+
+  @override
+  String get benefitsExcludedTreatments => 'காப்பீட்டில் இல்லாத சிகிச்சைகள்';
+
+  @override
+  String get benefitsExcludedConditions => 'காப்பீட்டில் இல்லாத நோய்கள்';
+
+  @override
+  String get benefitsExclusions => 'பிற விலக்குகள்';
+
+  @override
+  String get benefitsConditions => 'தெரிந்துகொள்ள வேண்டிய நிபந்தனைகள்';
+
+  @override
+  String get benefitsIcu => 'தீவிர சிகிச்சைப் பிரிவு';
+
+  @override
+  String get benefitsDayCare => 'பகல்நேரச் சிகிச்சை';
+
+  @override
+  String get benefitsEmergency => 'அவசர சிகிச்சை';
+
+  @override
+  String get benefitsBeforeAdmission => 'அனுமதிக்கு முன்';
+
+  @override
+  String get benefitsAfterDischarge => 'வெளியேற்றத்துக்குப் பின்';
+
+  @override
+  String benefitsDays(int days) {
+    return '$days நாட்கள்';
+  }
+
+  @override
+  String get benefitsModern => 'நவீன சிகிச்சைகள்';
+
+  @override
+  String get benefitsNetwork => 'நெட்வொர்க் மருத்துவமனைகள்';
+
+  @override
+  String get benefitsSubLimits => 'உள் வரம்புகள்';
+
+  @override
+  String get benefitsInitialWaiting => 'தொடக்கக் காத்திருப்புக் காலம்';
+
+  @override
+  String get benefitsPreExisting => 'முன்பே இருக்கும் நோய்கள்';
+
+  @override
+  String get benefitsRiders => 'கூடுதல் இணைப்புகள்';
+
+  @override
+  String benefitsShowAll(int count) {
+    return 'அனைத்து $count-ஐயும் காட்டு';
+  }
+
+  @override
+  String get benefitsShowFewer => 'குறைவாகக் காட்டு';
+
+  @override
+  String get benefitsSource =>
+      'உங்கள் பாலிசி ஆவணத்திலிருந்து. சரியான விதிமுறைகளுக்குப் பாலிசி வாசகத்தைப் பார்க்கவும்.';
+
+  @override
+  String get benefitsEmpty =>
+      'இந்தப் பாலிசிக்கான பலன் விவரங்கள் இன்னும் கிடைக்கவில்லை.';
+
+  @override
+  String policiesCheckedTimes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count முறை சரிபார்க்கப்பட்டது',
+      one: 'ஒரு முறை சரிபார்க்கப்பட்டது',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reportAppliesToCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count பொருட்களுக்குப் பொருந்தும்',
+      one: '1 பொருளுக்குப் பொருந்தும்',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reportStatusReason => 'நிலைக்கான காரணம்';
+
+  @override
+  String get reportFinancialStatus => 'நிதி நிலை';
+
+  @override
+  String get reportDisclaimerTitle => 'பொறுப்புத் துறப்பு';
+
+  @override
+  String get reportDisclaimer =>
+      'இது கணினி உருவாக்கிய குறிப்பு மட்டுமே. இது ஒப்புதலுக்கு உத்தரவாதம் அளிக்காது. இறுதி முடிவு உங்கள் காப்பீட்டு நிறுவனத்திடமே உள்ளது.';
+
+  @override
+  String get emptyChecksBody =>
+      'உங்கள் மருந்துச் சீட்டையும் காப்பீட்டையும் சேர்த்து எது காப்பீட்டில் அடங்கும் என்று பாருங்கள். உங்கள் சரிபார்ப்புகள் இங்கே தோன்றும்.';
+
+  @override
+  String get emptyPrescriptionsTitle => 'இன்னும் மருந்துச் சீட்டுகள் இல்லை';
+
+  @override
+  String get emptyPrescriptionsBody =>
+      'நீங்கள் சேர்க்கும் மருந்துச் சீட்டுகள், மருத்துவர் ஆலோசனைகள், மருத்துவமனை மதிப்பீடுகள் இங்கே தோன்றும்.';
+
+  @override
+  String get emptyPoliciesTitle => 'இன்னும் காப்பீடுகள் இல்லை';
+
+  @override
+  String get emptyPoliciesBody =>
+      'சரிபார்ப்பில் நீங்கள் சேர்க்கும் காப்பீடுகள் அடுத்த சரிபார்ப்புக்குத் தயாராக இங்கே சேமிக்கப்படும்.';
+
+  @override
+  String get emptyFilterBody =>
+      'மேலும் பார்க்க வேறு வடிகட்டியைத் தேர்ந்தெடுக்கவும்.';
+
+  @override
+  String get processingReadingPrescription =>
+      'உங்கள் மருந்துச் சீட்டைப் படிக்கிறோம்…';
+
+  @override
+  String processingReadingPolicy(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'உங்கள் காப்பீடுகளைப் படிக்கிறோம்…',
+      one: 'உங்கள் காப்பீட்டைப் படிக்கிறோம்…',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get processingMatchingDetails =>
+      'விவரங்கள் பொருந்துகின்றனவா எனப் பார்க்கிறோம்…';
+
+  @override
+  String get processingCheckingRules =>
+      'காத்திருப்புக் காலங்களையும் வரம்புகளையும் சரிபார்க்கிறோம்…';
+
+  @override
+  String get processingFindingClauses => 'பொருந்தும் விதிகளைத் தேடுகிறோம்…';
+
+  @override
+  String processingComparing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'உங்கள் காப்பீடுகளை ஒப்பிடுகிறோம்…',
+      one: 'உங்கள் சிகிச்சையைக் காப்பீட்டுடன் ஒப்பிடுகிறோம்…',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get processingPreparing => 'உங்கள் முடிவுகளைத் தயாரிக்கிறோம்…';
 }

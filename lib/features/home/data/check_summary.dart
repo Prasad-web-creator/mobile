@@ -62,6 +62,14 @@ class CheckSummary {
   /// Where tapping the card goes (existing details screens).
   final String route;
 
+  /// Whether the server is paused for the person's answers. A result of
+  /// "Needs verification" without this has nothing to answer, only details to
+  /// confirm (shown in the report's "What to confirm").
+  bool get awaitsAnswers =>
+      route.startsWith('/check/processing/') ||
+      group?.status == 'waiting_for_user' ||
+      policyResults.any((row) => row.isWaitingForUser);
+
   String? get actionRoute {
     if (statusKind == CheckStatusKind.failed && issue == null) {
       final prescription = group?.prescriptionId ?? '';
@@ -260,7 +268,7 @@ class CheckSummary {
 
   static String displayDate(DateTime date, DateTime now) {
     if (date.year == now.year && date.month == now.month && date.day == now.day)
-      return DateFormat('h:mm a', 'en_US').format(date).toLowerCase();
+      return DateFormat('h:mm a', 'en_US').format(date);
     return DateFormat(
       date.year == now.year ? 'd MMM' : 'd MMM yyyy',
       'en_US',

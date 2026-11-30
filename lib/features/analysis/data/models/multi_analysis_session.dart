@@ -119,7 +119,10 @@ class PolicyAnalysisResult {
   String get queueLabel => queueNumber > 0 ? 'Policy $queueNumber' : 'Policy';
 
   String get displayName {
-    if (policyName.trim().isNotEmpty) return policyName.trim();
+    // "Uploaded Policy" is the placeholder a record has before its document is
+    // read; the insurer read from the document says more.
+    final name = policyName.trim();
+    if (name.isNotEmpty && name.toLowerCase() != 'uploaded policy') return name;
     if (insuranceCompany.trim().isNotEmpty) return insuranceCompany.trim();
     return 'Policy';
   }

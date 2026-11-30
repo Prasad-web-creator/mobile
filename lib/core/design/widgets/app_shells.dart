@@ -454,7 +454,9 @@ class AppSheet extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(DsShape.radiusXl)),
       ),
       clipBehavior: Clip.antiAlias,
-      child: SafeArea(
+      child: Stack(
+        children: [
+          SafeArea(
         top: false,
         minimum: EdgeInsets.only(bottom: art == null ? DsSpace.s16 : 34),
         child: Padding(
@@ -480,25 +482,12 @@ class AppSheet extends StatelessWidget {
                   ),
                 ),
               ),
-              SizedBox(height: art == null ? DsSpace.s8 : 36),
-              Row(
-                children: [
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        title,
-                        style: AppTextStyles.title.copyWith(color: context.colors.textPrimary),
-                      ),
-                    ),
-                  ),
-                  if (showClose)
-                    AppIconButton(
-                      icon: AppIcons.close,
-                      label: MaterialLocalizations.of(context).closeButtonTooltip,
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
-                ],
+              // The title starts below the close button, so the button sits alone
+              // in the top-right corner.
+              SizedBox(height: showClose || art != null ? 40 : DsSpace.s12),
+              Semantics(
+                header: true,
+                child: Text(title, style: AppTextStyles.sheetTitle.copyWith(color: context.colors.textPrimary)),
               ),
               if (subtitle case final text? when text.isNotEmpty) ...[
                 const SizedBox(height: DsSpace.s4),
@@ -511,29 +500,29 @@ class AppSheet extends StatelessWidget {
           ),
         ),
       ),
+          // Close sits in the sheet's top-right corner, level with the handle.
+          if (showClose)
+            PositionedDirectional(
+              top: DsSpace.s12,
+              end: DsSpace.s12,
+              child: AppIconButton(
+                icon: AppIcons.close,
+                label: MaterialLocalizations.of(context).closeButtonTooltip,
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ),
+        ],
+      ),
     );
     if (art == null) return sheet;
-    final c = context.colors;
+    // The document illustration on its own, rising above the sheet's top edge.
     return Stack(
       children: [
         Padding(padding: const EdgeInsets.only(top: 36), child: sheet),
         PositionedDirectional(
-          start: DsSpace.screenPadding,
+          start: DsSpace.screenPadding - DsSpace.s4,
           top: 0,
-          child: SizedBox.square(
-            dimension: 76,
-            child: DecoratedBox(
-              decoration: ShapeDecoration(
-                color: c.surfaceCardRaised,
-                shape: DsShape.shape(22, side: BorderSide(color: c.borderDivider)),
-                shadows: const [BoxShadow(color: Color(0x14000000), blurRadius: 12, offset: Offset(0, 4))],
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(DsSpace.s12),
-                child: FittedBox(child: AppIllustration(art)),
-              ),
-            ),
-          ),
+          child: SizedBox.square(dimension: 84, child: FittedBox(child: AppIllustration(art))),
         ),
       ],
     );

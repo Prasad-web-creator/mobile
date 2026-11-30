@@ -14,7 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:claimsupport/features/authentication/presentation/controllers/auth_controller.dart';
 import 'package:claimsupport/core/utils/auth_storage.dart';
 import 'package:claimsupport/core/network/auth_interceptor.dart';
-import 'package:claimsupport/core/widgets/app_widgets.dart';
+import 'package:claimsupport/core/design/widgets/app_toast.dart';
 import 'package:claimsupport/features/authentication/presentation/widgets/otp_method_selector.dart';
 import 'package:claimsupport/features/authentication/presentation/widgets/auth_flow.dart';
 import 'package:claimsupport/core/design/design.dart';

@@ -3,6 +3,8 @@ import 'package:claimsupport/core/localization/localization.dart';
 import 'package:claimsupport/core/config/app_config_provider.dart';
 import 'package:claimsupport/core/design/app_icons.dart';
 import 'package:claimsupport/core/design/design.dart';
+import 'package:claimsupport/core/design/widgets/app_options.dart';
+import 'package:claimsupport/core/design/widgets/app_toast.dart';
 import 'package:claimsupport/core/design/widgets/app_buttons.dart';
 import 'package:claimsupport/core/design/widgets/app_design_surface.dart';
 import 'package:claimsupport/core/design/widgets/app_pressable.dart';
@@ -252,9 +254,7 @@ class ProfileScreen extends ConsumerWidget {
           .selectLanguage(language, () => ref.read(authProvider.notifier).updateLanguage(language));
     } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(context.l10n.accountLanguageUpdateError)));
+        showAppSnackBar(context, context.l10n.accountLanguageUpdateError, tone: AppTone.danger);
       }
     }
   }
@@ -510,10 +510,15 @@ class _ProfileRow extends StatelessWidget {
               Expanded(
                 child: Text(label, style: AppTextStyles.subheadRegular.copyWith(color: c.textPrimary)),
               ),
+              // Not Flexible: a Flexible next to the Expanded label would get half the
+              // row and leave the value and chevron floating in the middle.
               if (detail != null)
-                Flexible(
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 160),
                   child: Text(
                     detail!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.end,
                     style: AppTextStyles.captionRegular.copyWith(color: c.textSecondary),
                   ),
@@ -561,17 +566,7 @@ class _AppearanceRow extends StatelessWidget {
                   ],
                 ),
               ),
-              Container(
-                width: 24,
-                height: 24,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: selected ? c.buttonPrimary : c.borderStrong,
-                    width: selected ? 7 : 1.4,
-                  ),
-                ),
-              ),
+              AppRadioMark(selected: selected),
             ],
           ),
         ),
@@ -597,15 +592,11 @@ class _NotificationRowState extends ConsumerState<_NotificationRow> {
     try {
       await service.setEnabled(enabled);
       if (enabled && await service.requestPermission() == false && mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(context.l10n.accountNotificationPermission)));
+        showAppSnackBar(context, context.l10n.accountNotificationPermission, tone: AppTone.warning);
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(context.l10n.accountNotificationSaveError)));
+        showAppSnackBar(context, context.l10n.accountNotificationSaveError, tone: AppTone.danger);
       }
     } finally {
       if (mounted) setState(() => _saving = false);

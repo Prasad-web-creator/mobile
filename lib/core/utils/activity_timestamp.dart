@@ -3,7 +3,7 @@ import 'package:claimsupport/core/localization/localization.dart';
 import 'package:claimsupport/core/localization/translation_mapper.dart';
 
 final _activityDate = DateFormat('d MMM yyyy', 'en_US');
-final _activityTime = DateFormat('hh : mm a', 'en_US');
+final _activityTime = DateFormat('h:mm a', 'en_US');
 final _dateOnly = RegExp(r'^\d{4}-\d{2}-\d{2}$');
 
 /// Backend timestamps without a timezone are stored in UTC.
@@ -24,5 +24,5 @@ String formatActivityDate(DateTime date, {DateTime? now, AppLocalizations? l10n}
 
 String formatActivityTimestamp(DateTime timestamp, {DateTime? now, AppLocalizations? l10n}) {
   final local = timestamp.toLocal();
-  return '${formatActivityDate(local, now: now, l10n: l10n)}   ${l10n == null ? _activityTime.format(local) : formatLocalizedDate(l10n, local, pattern: 'hh : mm a')}';
+  return '${formatActivityDate(local, now: now, l10n: l10n)}, ${l10n == null ? _activityTime.format(local) : formatLocalizedDate(l10n, local, pattern: 'h:mm a')}';
 }

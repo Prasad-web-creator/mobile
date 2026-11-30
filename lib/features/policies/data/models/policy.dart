@@ -26,6 +26,10 @@ class Policy {
   final String? processingStatus;
   final List<String> insuredMembers;
 
+  /// Everything the server extracted from the document (`extractedPolicyJson`):
+  /// benefits, limits, waiting periods, exclusions and so on.
+  final Map<String, dynamic> extracted;
+
   String get displayId {
     if (sequenceNumber != null) {
       return 'PCY${sequenceNumber.toString().padLeft(4, '0')}';
@@ -58,6 +62,7 @@ class Policy {
     this.updatedAt,
     this.processingStatus,
     this.insuredMembers = const [],
+    this.extracted = const {},
   });
 
   factory Policy.fromJson(Map<String, dynamic> json) {
@@ -120,6 +125,7 @@ class Policy {
 
     return Policy(
       insuredMembers: members,
+      extracted: extracted,
       processingStatus: json['processingStatus']?.toString(),
       id: json['_id']?.toString() ?? json['id']?.toString() ?? '',
       policyNumber:

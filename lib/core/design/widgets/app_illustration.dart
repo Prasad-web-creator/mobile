@@ -8,7 +8,11 @@ enum AppIllustrationKind {
   prescription('assets/illustrations/illustration_prescription.svg', Size(129, 155)),
 
   /// Cool blue sheet with a second sheet behind + blue shield (`Illustration/Policy`, 51:304).
-  policy('assets/illustrations/illustration_policy.svg', Size(136, 162));
+  policy('assets/illustrations/illustration_policy.svg', Size(136, 162)),
+
+  /// The policy's front sheet alone, without the sheet behind it. Used where
+  /// several documents are drawn as one deck (the check processing shuffle).
+  policySheet('assets/illustrations/illustration_policy_sheet.svg', Size(136, 162));
 
   const AppIllustrationKind(this.asset, this.size);
   final String asset;

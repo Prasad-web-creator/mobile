@@ -38,8 +38,10 @@ class AppRuntimeConfig {
     }
 
     return AppRuntimeConfig(
-      maxFileSizeMb: boundedInt(data['maxFileSizeMb'], 10, defaults.maxFileSizeMb),
-      maxPolicies: boundedInt(data['maxPoliciesPerAnalysis'], 5, defaults.maxPolicies),
+      // The server's .env decides (MAX_FILE_SIZE_MB, MAX_POLICIES_PER_ANALYSIS).
+      // The caps only reject nonsense: 20 is the server's own policy limit.
+      maxFileSizeMb: boundedInt(data['maxFileSizeMb'], 200, defaults.maxFileSizeMb),
+      maxPolicies: boundedInt(data['maxPoliciesPerAnalysis'], 20, defaults.maxPolicies),
       supportEmail: nonEmptyString(data['supportEmail']),
       googleClientId: nonEmptyString(data['googleClientId']),
       emailOtpEnabled: data['emailOtpEnabled'] != false,

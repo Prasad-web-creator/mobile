@@ -111,10 +111,19 @@ class ClaimSupportApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeProvider);
+    final locale = ref.watch(localeProvider);
+    // Tamil has its own type scale (Noto Sans Tamil); pick it before the
+    // themes and screens below read any text style.
+    final tamil = locale.languageCode == 'ta';
+    if (AppTextStyles.isTamil != tamil) {
+      AppTextStyles.useTamil(tamil);
+      // Screens that don't depend on the locale wouldn't rebuild on their own.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _rebuildAll(context));
+    }
 
     return MaterialApp.router(
       onGenerateTitle: (context) => context.l10n.policyPal,
-      locale: ref.watch(localeProvider),
+      locale: locale,
       localizationsDelegates: const [
         ...AppLocalizations.localizationsDelegates,
         SfGlobalLocalizations.delegate,
@@ -130,5 +139,15 @@ class ClaimSupportApp extends ConsumerWidget {
       ),
       debugShowCheckedModeBanner: false,
     );
+  }
+
+  static void _rebuildAll(BuildContext context) {
+    if (!context.mounted) return;
+    void rebuild(Element element) {
+      element.markNeedsBuild();
+      element.visitChildren(rebuild);
+    }
+
+    (context as Element).visitChildren(rebuild);
   }
 }

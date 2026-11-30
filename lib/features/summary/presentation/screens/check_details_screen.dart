@@ -1,6 +1,8 @@
 import 'package:claimsupport/core/localization/localization.dart';
 import 'package:claimsupport/core/localization/translation_mapper.dart';
 import 'package:flutter/material.dart';
+import 'package:claimsupport/features/summary/presentation/widgets/report_sections.dart' show ReportDisclaimer;
+import 'package:claimsupport/features/policies/presentation/screens/policy_benefits_screen.dart' show kBenefitsEnabled;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -105,6 +107,7 @@ class _CheckDetailsScreenState extends ConsumerState<CheckDetailsScreen> {
           subtitle: subtitle,
           artwork: AppIllustrationKind.policy,
           details: _policyDetails(policy),
+          benefitsPolicyId: policy.policyId,
         ),
         onBack: () => context.canPop() ? context.pop() : context.go('/reports'),
       );
@@ -137,6 +140,9 @@ class _CheckDetailsScreenState extends ConsumerState<CheckDetailsScreen> {
       title:
           summary?.displayTreatment(context.l10n) ??
           context.l10n.analysisCheckDetails,
+      // Same heading size as the report: treatment names can be long.
+      titleStyle: AppTextStyles.title.copyWith(color: context.colors.textPrimary),
+      titleMaxLines: 3,
       onBack: () => context.canPop() ? context.pop() : context.go('/reports'),
       action: summary == null
           ? null
@@ -269,12 +275,7 @@ class _CheckDetailsScreenState extends ConsumerState<CheckDetailsScreen> {
                         details: _policyDetails(selected),
                       ),
                     ),
-                  Text(
-                    context.l10n.analysisCheckDisclaimer,
-                    style: AppTextStyles.label.copyWith(
-                      color: context.colors.textTertiary,
-                    ),
-                  ),
+                  const ReportDisclaimer(),
                 ],
               ),
             ),
@@ -396,6 +397,7 @@ class _CheckDetailsScreenState extends ConsumerState<CheckDetailsScreen> {
     required FutureProvider<CheckDocumentDetails> details,
     String? subtitle,
     AppIllustrationKind? artwork,
+    String? benefitsPolicyId,
   }) {
     AppSheet.show<void>(
       context: context,
@@ -407,7 +409,10 @@ class _CheckDetailsScreenState extends ConsumerState<CheckDetailsScreen> {
         builder: (sheetContext, ref, _) {
           final data = ref.watch(details).value;
           final fileId = data?.fileId;
-          if (fileId == null) return const SizedBox.shrink();
+          final benefits = benefitsPolicyId;
+          final hasBenefits =
+              kBenefitsEnabled && benefits != null && benefits.isNotEmpty;
+          if (fileId == null && !hasBenefits) return const SizedBox.shrink();
           return DecoratedBox(
             decoration: BoxDecoration(
               border: Border(
@@ -416,30 +421,51 @@ class _CheckDetailsScreenState extends ConsumerState<CheckDetailsScreen> {
             ),
             child: Padding(
               padding: const EdgeInsets.only(top: DsSpace.s12),
-              child: AppButton(
-                label: context.l10n.analysisViewDocument,
-                style: AppButtonStyle.secondary,
-                onPressed: () {
-                  if (data?.mimeType?.startsWith('image/') == true) {
-                    AppSheet.show<void>(
-                      context: sheetContext,
-                      title: title,
-                      showClose: true,
-                      bodyBuilder: (_) =>
-                          _DocumentPreview(fileId: fileId, isPdf: false),
-                    );
-                  } else {
-                    Navigator.pop(sheetContext);
-                    if (context.mounted) {
-                      context.push(
-                        Uri(
-                          path: '/view-pdf/${Uri.encodeComponent(fileId)}',
-                          queryParameters: {'title': title},
-                        ).toString(),
-                      );
-                    }
-                  }
-                },
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: DsSpace.s8,
+                children: [
+                  if (fileId != null)
+                    AppButton(
+                      label: context.l10n.analysisViewDocument,
+                      style: AppButtonStyle.secondary,
+                      onPressed: () {
+                        if (data?.mimeType?.startsWith('image/') == true) {
+                          AppSheet.show<void>(
+                            context: sheetContext,
+                            title: title,
+                            showClose: true,
+                            bodyBuilder: (_) =>
+                                _DocumentPreview(fileId: fileId, isPdf: false),
+                          );
+                        } else {
+                          Navigator.pop(sheetContext);
+                          if (context.mounted) {
+                            context.push(
+                              Uri(
+                                path:
+                                    '/view-pdf/${Uri.encodeComponent(fileId)}',
+                                queryParameters: {'title': title},
+                              ).toString(),
+                            );
+                          }
+                        }
+                      },
+                    ),
+                  if (hasBenefits)
+                    AppButton(
+                      label: sheetContext.l10n.benefitsSee,
+                      style: AppButtonStyle.tertiary,
+                      onPressed: () {
+                        Navigator.pop(sheetContext);
+                        if (context.mounted) {
+                          context.push(
+                            '/policies/${Uri.encodeComponent(benefits)}/benefits',
+                          );
+                        }
+                      },
+                    ),
+                ],
               ),
             ),
           );

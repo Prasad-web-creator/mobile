@@ -166,11 +166,13 @@ class _ComponentGalleryState extends State<ComponentGallery> {
       ]),
       _Group('Empty state', [
         AppEmptyState(
-          illustration: AppIllustrationKind.prescription,
-          message: 'No checks yet',
+          illustrations: [AppIllustrationKind.policy, AppIllustrationKind.prescription],
+          title: 'No checks yet',
+          message: "Add a prescription and your policy to see what's covered.",
           actionLabel: 'Start a check',
           onAction: _ignore,
         ),
+        AppEmptyState(title: 'No checks match this filter.', message: 'Choose another filter to see more.'),
       ]),
       const _Group('Skeletons', [
         AppSkeleton(kind: AppSkeletonKind.card),

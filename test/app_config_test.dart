@@ -14,9 +14,15 @@ void main() {
     expect(config.googleClientId, 'public-client-id');
   });
 
+  test("the server's limits are used as set in its .env", () {
+    final config = AppRuntimeConfig.fromJson({'maxFileSizeMb': 20, 'maxPoliciesPerAnalysis': 6});
+    expect(config.maxFileSizeMb, 20);
+    expect(config.maxPolicies, 6);
+  });
+
   test('older or malformed config uses the safe upload and analysis defaults', () {
     final config = AppRuntimeConfig.fromJson({
-      'maxFileSizeMb': 20,
+      'maxFileSizeMb': 0,
       'maxPoliciesPerAnalysis': 'five',
       'emailOtpEnabled': false,
     });

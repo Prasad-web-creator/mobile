@@ -62,6 +62,7 @@ class DsSize {
   static const double iconMd = 18; // step tile icons
   static const double iconLg = 20; // New check icon
   static const double iconXl = 22; // tab icons
+  static const double selectionMark = 24; // radio and checkbox marks
 
   static const double controlSm = 32; // icon tiles, round add buttons (in a 44 hit area)
   static const double controlMd = 36; // chips
@@ -109,6 +110,12 @@ class DsMotion {
 
 class DsEffect {
   DsEffect._();
+
+  /// Toasts float over everything: a soft lift plus a tight contact shadow.
+  static const toastShadows = [
+    BoxShadow(color: Color(0x33000000), blurRadius: 24, offset: Offset(0, 8)),
+    BoxShadow(color: Color(0x1A000000), blurRadius: 4, offset: Offset(0, 1)),
+  ];
 
   static BoxShadow checkStackShadow({required double lift, BlurStyle blurStyle = BlurStyle.normal}) =>
       BoxShadow(

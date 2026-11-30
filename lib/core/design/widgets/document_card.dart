@@ -56,24 +56,20 @@ class AppDocumentCard extends StatelessWidget {
               .reduce((first, second) => first > second ? first : second);
         }
 
-        final availableWidth =
-            constraints.maxWidth - 2 * ring - DsSpace.s16 - caretClearance;
-        final labelStyle =
-            largestTitle(AppTextStyles.subheadStrong) <= availableWidth
-            ? AppTextStyles.subheadStrong
-            : AppTextStyles.captionStrong;
-        final fitsBesideCaret = largestTitle(labelStyle) <= availableWidth;
-        final titleStyle = labelStyle.copyWith(color: c.textPrimary);
-        final inset =
-            largestTitle(titleStyle) <=
-                constraints.maxWidth - DsSpace.cardPadding * 2
-            ? DsSpace.s16
-            : DsSpace.s8;
-        final titleWidth =
-            constraints.maxWidth -
-            2 * ring -
-            inset -
-            (fitsBesideCaret ? caretClearance : inset);
+        // One layout in every language: the title sits top-left beside the
+        // caret and wraps to a second line when it's long (Tamil
+        // "மருந்துச் சீட்டுகள்"). Both cards reserve the taller title's height,
+        // so the counts line up side by side.
+        const inset = DsSpace.s16;
+        final titleWidth = constraints.maxWidth - 2 * ring - inset - caretClearance;
+        // The larger type-scale style at which both titles fit on one line
+        // (subheadStrong, then captionStrong); only when neither does (Tamil)
+        // does the title wrap.
+        final base = AppTextStyles.subheadStrong;
+        final candidates = [base, AppTextStyles.captionStrong];
+        final oneLine = candidates.where((style) => largestTitle(style) <= titleWidth).firstOrNull;
+        final titleStyle = (oneLine ?? base).copyWith(color: c.textPrimary);
+        painter.maxLines = 2;
         final labelHeight = largestTitle(
           titleStyle,
           width: titleWidth.clamp(0, double.infinity),
@@ -105,10 +101,10 @@ class AppDocumentCard extends StatelessWidget {
                     minHeight: constraints.maxWidth / (173 / 164) - 2 * ring,
                   ),
                   child: Padding(
-                    padding: EdgeInsetsDirectional.fromSTEB(
+                    padding: const EdgeInsetsDirectional.fromSTEB(
                       inset,
-                      fitsBesideCaret ? DsSpace.s16 : caretClearance,
-                      fitsBesideCaret ? caretClearance : inset,
+                      DsSpace.s16,
+                      caretClearance,
                       DsSpace.cardPadding,
                     ),
                     child: Column(
@@ -117,7 +113,12 @@ class AppDocumentCard extends StatelessWidget {
                       children: [
                         SizedBox(
                           height: labelHeight,
-                          child: Text(title, style: titleStyle),
+                          child: Text(
+                            title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: titleStyle,
+                          ),
                         ),
                         const SizedBox(height: DsSpace.s2),
                         SizedBox(

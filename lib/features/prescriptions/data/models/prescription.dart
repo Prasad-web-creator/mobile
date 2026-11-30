@@ -20,6 +20,9 @@ class Prescription {
   final String? processingStatus;
   final List<String> items;
 
+  /// Everything the server extracted from the document (`extractedPrescriptionJson`).
+  final Map<String, dynamic> extracted;
+
   final bool isManual;
   final String? manualText;
   final String? prescriptionSource;
@@ -51,6 +54,7 @@ class Prescription {
     this.updatedAt,
     this.processingStatus,
     this.items = const [],
+    this.extracted = const {},
     this.isManual = false,
     this.manualText,
     this.prescriptionSource,
@@ -187,6 +191,7 @@ class Prescription {
 
     return Prescription(
       items: items,
+      extracted: extractedJson ?? const {},
       processingStatus: json['processingStatus']?.toString(),
       id: json['_id']?.toString() ?? json['id']?.toString() ?? '',
       hospitalName: hName.toString(),

@@ -226,9 +226,9 @@
   "analysisShowingSavedCheck": "Showing saved check details.",
   "analysisShowingSavedDocuments": "Showing saved documents. Try refreshing when you reconnect.",
   "analysisSpecifyDetails": "Please specify details...",
-  "analysisStartCheck": "Start a check",
+  "analysisStartCheck": "Check coverage",
   "analysisStartFailed": "Couldn't start this check. Please try again.",
-  "analysisStartNewCheck": "Start a new check",
+  "analysisStartNewCheck": "Check coverage again",
   "analysisStartWithDocuments": "Please start a new analysis and add your prescription and policy.",
   "analysisStartingCheck": "Starting check…",
   "analysisStatusReason": "Status Reason",
@@ -804,7 +804,7 @@
   "accountSupportSubject": "Policy Pal Assistance",
   "sharedHome": "Home",
   "sharedHistory": "History",
-  "sharedNewCheck": "New check",
+  "sharedNewCheck": "Check coverage",
   "sharedSelectPrescription": "Select prescription",
   "sharedSelectPolicy": "Select policy",
   "sharedViewClaimCoverage": "View claim coverage",
@@ -824,7 +824,7 @@
   "sharedRecentChecks": "Recent checks",
   "sharedDocuments": "Documents",
   "sharedKnowYourCover": "Know your cover before the bill",
-  "sharedFirstCheck": "Start your first check",
+  "sharedFirstCheck": "Check your coverage",
   "sharedHi": "Hi",
   "sharedResumeDraft": "Continue your draft check",
   "sharedResumeCheck": "Resume your last check",
@@ -904,6 +904,8 @@
   "sharedStartDate": "Start date",
   "sharedRenewedContinuously": "Renewed without a break",
   "sharedPolicyDetails": "Details from your policy",
+  "policyDetailsTitle": "About this policy",
+  "policyDetailsWhy": "Waiting periods are counted from the date this policy was first taken, so this can decide what's covered.",
   "sharedDone": "Done",
   "sharedEdit": "Edit",
   "sharedMissingPolicyDetails": "Your policy does not state the following, so please answer:",
@@ -1315,5 +1317,180 @@
         "type": "int"
       }
     }
-  }
+  },
+  "continuityTitle": "Policy continuity",
+  "continuityVerified": "No break in cover",
+  "continuityGap": "Break in cover",
+  "continuityConflict": "Dates don't match",
+  "continuityUnknown": "Couldn't confirm continuity",
+  "continuityFirstStart": "First start",
+  "continuityEarliestOnRecord": "Earliest on record",
+  "continuityUnbrokenSince": "Unbroken since",
+  "continuityCurrentPeriod": "Current period",
+  "continuityClaimDate": "Claim date",
+  "continuityBreaks": "Breaks in cover",
+  "continuityMismatches": "What doesn't match",
+  "continuityMissing": "Missing details",
+  "checkPoliciesChecked": "{done} of {total} policies checked",
+  "@checkPoliciesChecked": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "questionsTitleOne": "A quick question",
+  "questionsTitleMany": "A few quick questions",
+  "questionsFor": "For {policy}",
+  "@questionsFor": {
+    "placeholders": {
+      "policy": {
+        "type": "String"
+      }
+    }
+  },
+  "questionsCounter": "{current} of {total}",
+  "@questionsCounter": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "questionsWhy": "Why we ask",
+  "questionsNext": "Next",
+  "questionsCheckAgain": "Check again",
+  "questionsPickDate": "Pick a date",
+  "questionsSelectAll": "Select all that apply",
+  "reportConfirmTitle": "What to confirm",
+  "reportConfirmHint": "Check these with your insurer or hospital before you claim.",
+  "reportClause": "Policy clause",
+  "reportCoPayment": "Co-payment",
+  "reportDeductible": "Deductible",
+  "reportTermsTitle": "Terms that decided this",
+  "reportAnswersTitle": "Your answers",
+  "reportNextSteps": "Next steps",
+  "reportCostEstimate": "Cost estimate",
+  "reportEstimatedBill": "Estimated bill",
+  "reportPolicyMayPay": "Policy may pay",
+  "reportYouMayPay": "You may pay",
+  "reportRoomRent": "Room rent",
+  "reportNotes": "Notes",
+  "reportEstimateDisclaimer": "An estimate from your documents. Your insurer decides the final amount.",
+  "reportCheckedIn": "Checked in {seconds} s",
+  "@reportCheckedIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedDetailsToConfirm": "Details to confirm",
+  "docPolicyName": "Policy name",
+  "docMaxClaim": "Max claim",
+  "docHospital": "Hospital",
+  "docDiagnosis": "Diagnosis",
+  "docTests": "Tests",
+  "docMedicines": "Medicines",
+  "docSymptoms": "Symptoms",
+  "docHospitalStay": "Hospital stay",
+  "docNeeded": "Needed",
+  "docNotNeeded": "Not needed",
+  "docEstimate": "Estimate",
+  "benefitsTitle": "Benefits",
+  "benefitsSee": "See benefits",
+  "benefitsWhosCovered": "Who's covered",
+  "benefitsWhatsCovered": "What's covered",
+  "benefitsLimits": "Limits and costs",
+  "benefitsWaiting": "Waiting periods",
+  "benefitsLists": "Treatments and conditions",
+  "benefitsCoveredTreatments": "Covered treatments",
+  "benefitsCoveredConditions": "Covered conditions",
+  "benefitsExcludedTreatments": "Treatments not covered",
+  "benefitsExcludedConditions": "Conditions not covered",
+  "benefitsExclusions": "Other exclusions",
+  "benefitsConditions": "Conditions to know",
+  "benefitsIcu": "ICU",
+  "benefitsDayCare": "Day care",
+  "benefitsEmergency": "Emergency",
+  "benefitsBeforeAdmission": "Before admission",
+  "benefitsAfterDischarge": "After discharge",
+  "benefitsDays": "{days} days",
+  "@benefitsDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "benefitsModern": "Modern treatments",
+  "benefitsNetwork": "Network hospitals",
+  "benefitsSubLimits": "Sub-limits",
+  "benefitsInitialWaiting": "Initial waiting period",
+  "benefitsPreExisting": "Pre-existing conditions",
+  "benefitsRiders": "Add-ons",
+  "benefitsShowAll": "Show all {count}",
+  "@benefitsShowAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "benefitsShowFewer": "Show fewer",
+  "benefitsSource": "From your policy document. Check the policy wording for the exact terms.",
+  "benefitsEmpty": "Benefit details aren't available for this policy yet.",
+  "policiesCheckedTimes": "{count, plural, =1{Checked once} other{Checked {count} times}}",
+  "@policiesCheckedTimes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reportAppliesToCount": "{count, plural, =1{Applies to 1 item} other{Applies to {count} items}}",
+  "@reportAppliesToCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reportStatusReason": "Status reason",
+  "reportFinancialStatus": "Financial status",
+  "reportDisclaimerTitle": "Disclaimer",
+  "reportDisclaimer": "This is a system-generated reference. It does not guarantee approval. Final decisions rest with your insurance provider.",
+  "emptyChecksBody": "Add a prescription and your policy to see what's covered. Your checks show up here.",
+  "emptyPrescriptionsTitle": "No prescriptions yet",
+  "emptyPrescriptionsBody": "Prescriptions, doctor's advice and hospital estimates you add show up here.",
+  "emptyPoliciesTitle": "No policies yet",
+  "emptyPoliciesBody": "Policies you add in a check are saved here, ready for your next check.",
+  "emptyFilterBody": "Choose another filter to see more.",
+  "processingReadingPrescription": "Reading your prescription…",
+  "processingReadingPolicy": "{count, plural, =1{Reading your policy…} other{Reading your policies…}}",
+  "@processingReadingPolicy": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "processingMatchingDetails": "Making sure the details match…",
+  "processingCheckingRules": "Checking waiting periods and limits…",
+  "processingFindingClauses": "Finding the clauses that apply…",
+  "processingComparing": "{count, plural, =1{Comparing your treatment with your policy…} other{Comparing your policies…}}",
+  "@processingComparing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "processingPreparing": "Putting your results together…"
 }

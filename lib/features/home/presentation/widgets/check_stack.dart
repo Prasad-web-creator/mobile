@@ -196,6 +196,9 @@ class _AppCheckStackState extends State<AppCheckStack> with SingleTickerProvider
         ? [_order.first, _order.last, ..._order.skip(1).take(_order.length - 2)]
         : _order;
     final visible = [for (final id in ids.take(3)) checks[id]!];
+    // The card behind the last visible one, which moves up into the back slot
+    // while the front card is swiped away, so the stack keeps its depth.
+    final incoming = ids.length > 3 && !_cyclingPrevious ? checks[ids[3]] : null;
     final fixedHeight = widget.cardHeight;
     final depth = fixedHeight == null ? (visible.length - 1) * _peek : 2 * _peek;
     final entrance = HomeEntrance.maybeOf(context);
@@ -257,6 +260,7 @@ class _AppCheckStackState extends State<AppCheckStack> with SingleTickerProvider
                         ..._layers(
                           context,
                           visible,
+                          incoming,
                           depth,
                           width,
                           entrance?.spreadAt(entrance.progress.value) ?? 1,
@@ -280,6 +284,7 @@ class _AppCheckStackState extends State<AppCheckStack> with SingleTickerProvider
   List<Widget> _layers(
     BuildContext context,
     List<CheckSummary> visible,
+    CheckSummary? incoming,
     double depth,
     double width,
     double spread,
@@ -323,6 +328,9 @@ class _AppCheckStackState extends State<AppCheckStack> with SingleTickerProvider
         glass: widget.glass,
         backLayer: backLayer,
         blurGlass: blurGlass,
+        // The look follows the slot: a card moving forward becomes the front
+        // card on the way, rather than switching when the swipe ends.
+        frontness: (1 - position).clamp(0.0, 1.0),
         key: ValueKey(check.id),
         check: check,
         contentOpacity: content,
@@ -388,7 +396,11 @@ class _AppCheckStackState extends State<AppCheckStack> with SingleTickerProvider
 
     final tuck = _motion == _StackMotion.tuck;
     final fade = _motion == _StackMotion.fade;
-    final tuckIndex = _cyclingPrevious ? 1 : visible.length - 1;
+    // The swiped card returns to its slot in the stack, or — when more checks
+    // wait behind (it is no longer among the visible three) — slides behind
+    // the last card and fades out, so no card ends up doubled in one slot.
+    final outgoingIndex = tuck ? visible.indexWhere((check) => check.id == _outgoing!.id) : -1;
+    final tuckTarget = outgoingIndex >= 0 ? outgoingIndex.toDouble() : 3.0;
     final inserting = _motion == _StackMotion.insert;
     final insertOffset = inserting && !reduced ? 1 - t : 0.0;
     double rotation(double dx) => (dx / width).clamp(-1.0, 1.0) * _maxRotation;
@@ -396,13 +408,16 @@ class _AppCheckStackState extends State<AppCheckStack> with SingleTickerProvider
       if (tuck)
         layer(
           _outgoing!,
-          position: tuckIndex * t,
+          position: tuckTarget * t,
           dx: _exit * (1 - t),
           angle: _exit.sign * _maxRotation * (1 - t),
           content: 1 - t,
+          opacity: outgoingIndex >= 0 ? 1 : 1 - t,
         ),
+      if (incoming != null && advance > 0)
+        layer(incoming, position: (3 - advance) * spread, content: 0, opacity: advance),
       for (var i = visible.length - 1; i > 0; i--)
-        if ((!tuck || i != tuckIndex) && (!fade || visible[i].id != _outgoing!.id))
+        if ((!tuck || i != outgoingIndex) && (!fade || visible[i].id != _outgoing!.id))
           layer(
             visible[i],
             position: (i - advance - insertOffset) * spread,

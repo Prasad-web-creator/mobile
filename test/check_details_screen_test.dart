@@ -361,14 +361,15 @@ void main() {
     ) async {
       await _pump(tester, brightness, _group());
       expect(find.text('2 policies checked'), findsOneWidget);
-      expect(find.text('Rajesh · 12 Oct 2025   10 : 55 PM'), findsOneWidget);
+      expect(find.text('Rajesh · 12 Oct 2025, 10:55 PM'), findsOneWidget);
       expect(find.text('Prakriti covers this treatment.'), findsOneWidget);
       expect(find.text('Uploaded Policy'), findsNothing);
       expect(find.text('Policy evidence'), findsNothing);
       expect(find.text('Superseded comparison'), findsNothing);
+      // A closed item doesn't show its reason, even when it needs verification.
       expect(
         find.text('The insurer may request an itemised bill.'),
-        findsOneWidget,
+        findsNothing,
       );
       expect(
         find.text(
@@ -383,13 +384,13 @@ void main() {
       expect(
         find.descendant(
           of: continuity,
-          matching: find.text('Continuity Verified'),
+          matching: find.text('No break in cover'),
         ),
         findsWidgets,
       );
       expect(
         tester.getTopLeft(continuity).dy,
-        greaterThan(tester.getBottomRight(find.text('Diagnostic tests')).dy),
+        greaterThan(tester.getBottomRight(find.text('Diagnostic tests').last).dy),
       );
       expect(
         tester.getBottomRight(continuity).dy,
@@ -427,7 +428,8 @@ void main() {
       expect(tester.getBottomRight(panel).dy, lessThanOrEqualTo(820));
       Navigator.of(tester.element(find.text('Policy clauses'))).pop();
       await tester.pumpAndSettle();
-      await tester.drag(find.byType(ListView), const Offset(0, 500));
+      // Back to the top, where the policy tabs are (the report has more sections now).
+      await tester.drag(find.byType(ListView), const Offset(0, 4000));
       await tester.pumpAndSettle();
 
       await tester.drag(
@@ -460,7 +462,8 @@ void main() {
       Navigator.of(tester.element(find.text('Policy clauses'))).pop();
       await tester.pumpAndSettle();
 
-      final second = find.text('Diagnostic tests');
+      // The item also appears in What to confirm; the list row is the last one.
+      final second = find.text('Diagnostic tests').last;
       await tester.ensureVisible(second);
       await tester.pumpAndSettle();
       await tester.tap(second);
@@ -474,11 +477,13 @@ void main() {
         find.text('This item meets the hospitalisation rules.'),
         findsNothing,
       );
+      // An item without clauses has no link of its own; its wording opens from
+      // "What to confirm" above.
       final emptyLink = find.bySemanticsLabel('See policy clauses');
       await tester.dragUntilVisible(
         emptyLink.hitTestable(),
         find.byType(ListView),
-        const Offset(0, -120),
+        const Offset(0, 120),
       );
       await tester.tap(emptyLink);
       await tester.pumpAndSettle();

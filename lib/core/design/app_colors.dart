@@ -26,6 +26,9 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color surfaceCheckGlassTop;
   final Color surfaceNavBar;
 
+  /// Toasts: inverted from the mode, so they stand apart from the screen.
+  final Color surfaceToast;
+
   // text/*
   final Color textPrimary;
   final Color textSecondary;
@@ -80,6 +83,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.surfaceGlass,
     required this.surfaceCheckGlassTop,
     required this.surfaceNavBar,
+    required this.surfaceToast,
     required this.textPrimary,
     required this.textSecondary,
     required this.textTertiary,
@@ -126,6 +130,7 @@ class AppColors extends ThemeExtension<AppColors> {
     surfaceGlass: Color(0x38FFFFFF), // #FFFFFF 22%
     surfaceCheckGlassTop: Color(0x2EFFFFFF),
     surfaceNavBar: Color(0xBFFFFFFF), // #FFFFFF 75%
+    surfaceToast: Color(0xFF17181B),
     textPrimary: Color(0xFF0D0D0E),
     textSecondary: Color(0xFF6B7280),
     textTertiary: Color(0xFF8A8F9A),
@@ -172,6 +177,7 @@ class AppColors extends ThemeExtension<AppColors> {
     surfaceGlass: Color(0x1AFFFFFF), // #FFFFFF 10%
     surfaceCheckGlassTop: Color(0x331C1C1F),
     surfaceNavBar: Color(0xCC1C1C1F), // #1C1C1F 80%
+    surfaceToast: Color(0xFFF7F8FA),
     textPrimary: Color(0xFFF4F6FA),
     textSecondary: Color(0xFFA3A9B5),
     textTertiary: Color(0xFF8A8F9A),

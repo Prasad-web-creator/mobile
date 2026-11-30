@@ -733,14 +733,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get analysisSpecifyDetails => 'Please specify details...';
 
   @override
-  String get analysisStartCheck => 'Start a check';
+  String get analysisStartCheck => 'Check coverage';
 
   @override
   String get analysisStartFailed =>
       'Couldn\'t start this check. Please try again.';
 
   @override
-  String get analysisStartNewCheck => 'Start a new check';
+  String get analysisStartNewCheck => 'Check coverage again';
 
   @override
   String get analysisStartWithDocuments =>
@@ -1656,7 +1656,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sharedHistory => 'History';
 
   @override
-  String get sharedNewCheck => 'New check';
+  String get sharedNewCheck => 'Check coverage';
 
   @override
   String get sharedSelectPrescription => 'Select prescription';
@@ -1718,7 +1718,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sharedKnowYourCover => 'Know your cover before the bill';
 
   @override
-  String get sharedFirstCheck => 'Start your first check';
+  String get sharedFirstCheck => 'Check your coverage';
 
   @override
   String get sharedHi => 'Hi';
@@ -1973,6 +1973,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sharedPolicyDetails => 'Details from your policy';
+
+  @override
+  String get policyDetailsTitle => 'About this policy';
+
+  @override
+  String get policyDetailsWhy =>
+      'Waiting periods are counted from the date this policy was first taken, so this can decide what\'s covered.';
 
   @override
   String get sharedDone => 'Done';
@@ -2511,4 +2518,353 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get analysisViewOriginalOptions => 'View the original answer options';
+
+  @override
+  String get continuityTitle => 'Policy continuity';
+
+  @override
+  String get continuityVerified => 'No break in cover';
+
+  @override
+  String get continuityGap => 'Break in cover';
+
+  @override
+  String get continuityConflict => 'Dates don\'t match';
+
+  @override
+  String get continuityUnknown => 'Couldn\'t confirm continuity';
+
+  @override
+  String get continuityFirstStart => 'First start';
+
+  @override
+  String get continuityEarliestOnRecord => 'Earliest on record';
+
+  @override
+  String get continuityUnbrokenSince => 'Unbroken since';
+
+  @override
+  String get continuityCurrentPeriod => 'Current period';
+
+  @override
+  String get continuityClaimDate => 'Claim date';
+
+  @override
+  String get continuityBreaks => 'Breaks in cover';
+
+  @override
+  String get continuityMismatches => 'What doesn\'t match';
+
+  @override
+  String get continuityMissing => 'Missing details';
+
+  @override
+  String checkPoliciesChecked(int done, int total) {
+    return '$done of $total policies checked';
+  }
+
+  @override
+  String get questionsTitleOne => 'A quick question';
+
+  @override
+  String get questionsTitleMany => 'A few quick questions';
+
+  @override
+  String questionsFor(String policy) {
+    return 'For $policy';
+  }
+
+  @override
+  String questionsCounter(int current, int total) {
+    return '$current of $total';
+  }
+
+  @override
+  String get questionsWhy => 'Why we ask';
+
+  @override
+  String get questionsNext => 'Next';
+
+  @override
+  String get questionsCheckAgain => 'Check again';
+
+  @override
+  String get questionsPickDate => 'Pick a date';
+
+  @override
+  String get questionsSelectAll => 'Select all that apply';
+
+  @override
+  String get reportConfirmTitle => 'What to confirm';
+
+  @override
+  String get reportConfirmHint =>
+      'Check these with your insurer or hospital before you claim.';
+
+  @override
+  String get reportClause => 'Policy clause';
+
+  @override
+  String get reportCoPayment => 'Co-payment';
+
+  @override
+  String get reportDeductible => 'Deductible';
+
+  @override
+  String get reportTermsTitle => 'Terms that decided this';
+
+  @override
+  String get reportAnswersTitle => 'Your answers';
+
+  @override
+  String get reportNextSteps => 'Next steps';
+
+  @override
+  String get reportCostEstimate => 'Cost estimate';
+
+  @override
+  String get reportEstimatedBill => 'Estimated bill';
+
+  @override
+  String get reportPolicyMayPay => 'Policy may pay';
+
+  @override
+  String get reportYouMayPay => 'You may pay';
+
+  @override
+  String get reportRoomRent => 'Room rent';
+
+  @override
+  String get reportNotes => 'Notes';
+
+  @override
+  String get reportEstimateDisclaimer =>
+      'An estimate from your documents. Your insurer decides the final amount.';
+
+  @override
+  String reportCheckedIn(String seconds) {
+    return 'Checked in $seconds s';
+  }
+
+  @override
+  String get sharedDetailsToConfirm => 'Details to confirm';
+
+  @override
+  String get docPolicyName => 'Policy name';
+
+  @override
+  String get docMaxClaim => 'Max claim';
+
+  @override
+  String get docHospital => 'Hospital';
+
+  @override
+  String get docDiagnosis => 'Diagnosis';
+
+  @override
+  String get docTests => 'Tests';
+
+  @override
+  String get docMedicines => 'Medicines';
+
+  @override
+  String get docSymptoms => 'Symptoms';
+
+  @override
+  String get docHospitalStay => 'Hospital stay';
+
+  @override
+  String get docNeeded => 'Needed';
+
+  @override
+  String get docNotNeeded => 'Not needed';
+
+  @override
+  String get docEstimate => 'Estimate';
+
+  @override
+  String get benefitsTitle => 'Benefits';
+
+  @override
+  String get benefitsSee => 'See benefits';
+
+  @override
+  String get benefitsWhosCovered => 'Who\'s covered';
+
+  @override
+  String get benefitsWhatsCovered => 'What\'s covered';
+
+  @override
+  String get benefitsLimits => 'Limits and costs';
+
+  @override
+  String get benefitsWaiting => 'Waiting periods';
+
+  @override
+  String get benefitsLists => 'Treatments and conditions';
+
+  @override
+  String get benefitsCoveredTreatments => 'Covered treatments';
+
+  @override
+  String get benefitsCoveredConditions => 'Covered conditions';
+
+  @override
+  String get benefitsExcludedTreatments => 'Treatments not covered';
+
+  @override
+  String get benefitsExcludedConditions => 'Conditions not covered';
+
+  @override
+  String get benefitsExclusions => 'Other exclusions';
+
+  @override
+  String get benefitsConditions => 'Conditions to know';
+
+  @override
+  String get benefitsIcu => 'ICU';
+
+  @override
+  String get benefitsDayCare => 'Day care';
+
+  @override
+  String get benefitsEmergency => 'Emergency';
+
+  @override
+  String get benefitsBeforeAdmission => 'Before admission';
+
+  @override
+  String get benefitsAfterDischarge => 'After discharge';
+
+  @override
+  String benefitsDays(int days) {
+    return '$days days';
+  }
+
+  @override
+  String get benefitsModern => 'Modern treatments';
+
+  @override
+  String get benefitsNetwork => 'Network hospitals';
+
+  @override
+  String get benefitsSubLimits => 'Sub-limits';
+
+  @override
+  String get benefitsInitialWaiting => 'Initial waiting period';
+
+  @override
+  String get benefitsPreExisting => 'Pre-existing conditions';
+
+  @override
+  String get benefitsRiders => 'Add-ons';
+
+  @override
+  String benefitsShowAll(int count) {
+    return 'Show all $count';
+  }
+
+  @override
+  String get benefitsShowFewer => 'Show fewer';
+
+  @override
+  String get benefitsSource =>
+      'From your policy document. Check the policy wording for the exact terms.';
+
+  @override
+  String get benefitsEmpty =>
+      'Benefit details aren\'t available for this policy yet.';
+
+  @override
+  String policiesCheckedTimes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Checked $count times',
+      one: 'Checked once',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reportAppliesToCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Applies to $count items',
+      one: 'Applies to 1 item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reportStatusReason => 'Status reason';
+
+  @override
+  String get reportFinancialStatus => 'Financial status';
+
+  @override
+  String get reportDisclaimerTitle => 'Disclaimer';
+
+  @override
+  String get reportDisclaimer =>
+      'This is a system-generated reference. It does not guarantee approval. Final decisions rest with your insurance provider.';
+
+  @override
+  String get emptyChecksBody =>
+      'Add a prescription and your policy to see what\'s covered. Your checks show up here.';
+
+  @override
+  String get emptyPrescriptionsTitle => 'No prescriptions yet';
+
+  @override
+  String get emptyPrescriptionsBody =>
+      'Prescriptions, doctor\'s advice and hospital estimates you add show up here.';
+
+  @override
+  String get emptyPoliciesTitle => 'No policies yet';
+
+  @override
+  String get emptyPoliciesBody =>
+      'Policies you add in a check are saved here, ready for your next check.';
+
+  @override
+  String get emptyFilterBody => 'Choose another filter to see more.';
+
+  @override
+  String get processingReadingPrescription => 'Reading your prescription…';
+
+  @override
+  String processingReadingPolicy(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Reading your policies…',
+      one: 'Reading your policy…',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get processingMatchingDetails => 'Making sure the details match…';
+
+  @override
+  String get processingCheckingRules => 'Checking waiting periods and limits…';
+
+  @override
+  String get processingFindingClauses => 'Finding the clauses that apply…';
+
+  @override
+  String processingComparing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Comparing your policies…',
+      one: 'Comparing your treatment with your policy…',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get processingPreparing => 'Putting your results together…';
 }

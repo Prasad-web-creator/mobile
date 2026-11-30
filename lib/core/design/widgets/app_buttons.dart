@@ -7,7 +7,15 @@ import 'package:claimsupport/core/design/app_icons.dart';
 import 'package:claimsupport/core/design/design.dart';
 import 'package:claimsupport/core/design/widgets/app_pressable.dart';
 
-enum AppButtonStyle { primary, secondary, danger }
+/// primary: blue fill. secondary: black fill. tertiary: outlined, for a lesser
+/// action next to a secondary one. danger: red fill.
+enum AppButtonStyle { primary, secondary, tertiary, danger }
+
+/// regular: full-width actions (54pt, 17pt label). compact: buttons that share
+/// a row with other controls — the bottom bar, a header (15pt label, sized by
+/// its parent). Labels never shrink to fit: a long one wraps to a second line,
+/// so text always stays on the type scale.
+enum AppButtonSize { regular, compact }
 
 class AppButton extends StatefulWidget {
   const AppButton({
@@ -19,11 +27,13 @@ class AppButton extends StatefulWidget {
     this.busy = false,
     this.haptic = false,
     this.showPressed = false,
+    this.size = AppButtonSize.regular,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final AppButtonStyle style;
+  final AppButtonSize size;
   final IconData? icon;
   final bool busy;
   final bool haptic;
@@ -44,16 +54,20 @@ class _AppButtonState extends State<AppButton> {
     final enabled = widget.onPressed != null && !widget.busy;
     final primary = widget.style == AppButtonStyle.primary;
     final danger = widget.style == AppButtonStyle.danger;
+    final tertiary = widget.style == AppButtonStyle.tertiary;
     final pressed = enabled && (_pressed || widget.showPressed);
+    final compact = widget.size == AppButtonSize.compact;
     final foreground = enabled || widget.busy
         ? primary || danger
               ? c.textOnButton
-              : pressed
+              : pressed || tertiary
               ? c.textPrimary
               : c.buttonOnSecondary
         : c.textTertiary;
     final fill = danger && (enabled || widget.busy)
         ? c.statusNotCovered
+        : tertiary
+        ? (pressed ? c.surfacePressed : Colors.transparent)
         : switch ((enabled || widget.busy, primary, pressed)) {
             (false, _, _) => c.buttonDisabled,
             (true, true, true) => c.buttonPrimaryPressed,
@@ -70,9 +84,15 @@ class _AppButtonState extends State<AppButton> {
       child: AnimatedContainer(
         duration: DsMotion.fast,
         curve: DsMotion.fastCurve,
-        constraints: const BoxConstraints(minHeight: DsSize.controlXl),
-        padding: const EdgeInsets.symmetric(horizontal: DsSpace.s16, vertical: DsSpace.s8),
-        decoration: ShapeDecoration(color: fill, shape: DsShape.shape(DsShape.radiusFull)),
+        constraints: BoxConstraints(minHeight: compact ? DsSize.controlMd : DsSize.controlXl),
+        padding: EdgeInsets.symmetric(horizontal: compact ? DsSpace.s12 : DsSpace.s16, vertical: DsSpace.s8),
+        decoration: ShapeDecoration(
+          color: fill,
+          shape: DsShape.shape(
+            DsShape.radiusFull,
+            side: tertiary ? BorderSide(color: c.borderStrong) : BorderSide.none,
+          ),
+        ),
         child: ExcludeSemantics(
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -85,14 +105,21 @@ class _AppButtonState extends State<AppButton> {
                 const SizedBox(width: DsSpace.s8),
               ],
               if (!widget.busy && widget.icon != null) ...[
-                Icon(widget.icon, size: DsSize.iconMd, color: foreground),
-                const SizedBox(width: DsSpace.s8),
+                Icon(widget.icon, size: compact ? DsSize.iconLg : DsSize.iconMd, color: foreground),
+                SizedBox(width: compact ? DsSpace.s6 : DsSpace.s8),
               ],
               Flexible(
                 child: Text(
                   widget.label,
                   textAlign: TextAlign.center,
-                  style: AppTextStyles.headline.copyWith(color: foreground),
+                  maxLines: compact ? 2 : null,
+                  overflow: compact ? TextOverflow.ellipsis : null,
+                  // No inherited underline when the button sits outside a Material
+                  // surface (the floating bottom bar).
+                  style: (compact ? AppTextStyles.subheadStrong : AppTextStyles.headline).copyWith(
+                    color: foreground,
+                    decoration: TextDecoration.none,
+                  ),
                 ),
               ),
             ],

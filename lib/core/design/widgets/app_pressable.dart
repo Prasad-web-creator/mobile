@@ -114,8 +114,12 @@ class AppPressableSurface extends StatefulWidget {
     this.onLongPress,
     this.gradient,
     this.backdropFilter,
+    this.animate = true,
   });
 
+  /// Ease colour and gradient changes (the pressed state). Off while a parent
+  /// drives the look every frame, where easing would lag behind it.
+  final bool animate;
   final Color color;
   final LinearGradient? gradient;
   final ImageFilter? backdropFilter;
@@ -147,7 +151,7 @@ class _AppPressableSurfaceState extends State<AppPressableSurface> {
     final pressedColor = context.colors.surfacePressed;
     final gradient = widget.gradient;
     Widget surface = AnimatedContainer(
-      duration: DsMotion.fast,
+      duration: widget.animate ? DsMotion.fast : Duration.zero,
       curve: DsMotion.fastCurve,
       clipBehavior: widget.clip,
       decoration: ShapeDecoration(

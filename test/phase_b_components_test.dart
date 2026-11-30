@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -135,13 +136,15 @@ void main() {
       ]) {
         await see(label);
         await tester.tap(find.bySemanticsLabel(label));
-        await tester.pumpAndSettle();
+        // The gallery's Reading… row animates without end, so wait out the sheet
+        // transition rather than for every animation to settle.
+        await tester.pump(const Duration(milliseconds: 800));
         expect(find.descendant(of: find.byType(AppSheet), matching: find.byType(contents)), findsWidgets);
         final modal = tester.element(find.byType(AppSheet));
         final expected = brightness == Brightness.dark ? AppColors.dark : AppColors.light;
         expect(Theme.of(modal).bottomSheetTheme.modalBackgroundColor, expected.surfaceCardRaised);
         Navigator.of(modal).pop();
-        await tester.pumpAndSettle();
+        await tester.pump(const Duration(milliseconds: 800));
       }
       expect(tester.takeException(), isNull);
     });
@@ -259,7 +262,7 @@ void main() {
     final label = find.text('Prescriptions');
     final caret = find.descendant(of: find.byType(AppDocumentCard).first, matching: find.byType(Icon));
     expect(tester.getRect(label).overlaps(tester.getRect(caret)), isFalse);
-    expect(tester.widget<Text>(label).overflow, isNot(TextOverflow.ellipsis));
+    expect(tester.renderObject<RenderParagraph>(label).didExceedMaxLines, isFalse);
     await tester.tap(find.bySemanticsLabel('Prescriptions, 99+'));
     expect(opens, 1);
   });

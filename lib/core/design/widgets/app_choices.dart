@@ -24,17 +24,28 @@ class AppFilterChips extends StatelessWidget {
     required this.selected,
     required this.onChanged,
     this.padding = EdgeInsets.zero,
+    this.counts = const {},
   });
 
   final AppCheckFilter selected;
   final ValueChanged<AppCheckFilter> onChanged;
   final EdgeInsetsGeometry padding;
 
+  /// How many checks each filter would show. A filter without a count shows
+  /// its label alone (e.g. while not every check has loaded).
+  final Map<AppCheckFilter, int> counts;
+
   @override
   Widget build(BuildContext context) => AppFilterChipRow<AppCheckFilter>(
     padding: padding,
     key: const PageStorageKey('coverage-filter-offset'),
-    options: {for (final filter in AppCheckFilter.values) filter: filter.label},
+    options: {
+      for (final filter in AppCheckFilter.values)
+        filter: filter == AppCheckFilter.all
+            ? context.l10n.sharedAll
+            : localizedCheckStatus(context.l10n, filter.label),
+    },
+    counts: counts,
     selected: selected,
     onChanged: onChanged,
   );
@@ -47,8 +58,10 @@ class AppFilterChipRow<T> extends StatelessWidget {
     required this.selected,
     required this.onChanged,
     this.padding = EdgeInsets.zero,
+    this.counts = const {},
   });
 
+  final Map<T, int> counts;
   final Map<T, String> options;
   final T selected;
   final ValueChanged<T>? onChanged;
@@ -64,17 +77,33 @@ class AppFilterChipRow<T> extends StatelessWidget {
         spacing: DsSpace.s8,
         children: [
           for (final option in options.entries)
-            _Choice(
-              selected: selected == option.key,
-              semanticLabel: option.value,
-              onTap: onChanged == null ? null : () => onChanged!(option.key),
-              inverse: true,
-              child: Text(
-                option.value,
-                style: AppTextStyles.label.copyWith(
-                  color: selected == option.key
-                      ? context.colors.buttonOnSecondary
-                      : context.colors.textPrimary,
+            Semantics(
+              // The name stays the label; the count is read as its value.
+              value: counts[option.key]?.toString(),
+              child: _Choice(
+                selected: selected == option.key,
+                semanticLabel: option.value,
+                onTap: onChanged == null ? null : () => onChanged!(option.key),
+                inverse: true,
+                child: Text.rich(
+                  TextSpan(
+                    text: option.value,
+                    children: [
+                      if (counts[option.key] case final count?)
+                        TextSpan(
+                          text: '  $count',
+                          style: TextStyle(
+                            color:
+                                (selected == option.key ? context.colors.buttonOnSecondary : context.colors.textPrimary)
+                                    .withValues(alpha: 0.55),
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                    ],
+                  ),
+                  style: AppTextStyles.label.copyWith(
+                    color: selected == option.key ? context.colors.buttonOnSecondary : context.colors.textPrimary,
+                  ),
                 ),
               ),
             ),
@@ -86,12 +115,7 @@ class AppFilterChipRow<T> extends StatelessWidget {
 
 @immutable
 class AppPolicyOption {
-  const AppPolicyOption({
-    required this.label,
-    required this.kind,
-    required this.statusLabel,
-    this.best = false,
-  });
+  const AppPolicyOption({required this.label, required this.kind, required this.statusLabel, this.best = false});
 
   final String label;
   final CheckStatusKind kind;
@@ -100,12 +124,7 @@ class AppPolicyOption {
 }
 
 class AppPolicySwitcher extends StatelessWidget {
-  const AppPolicySwitcher({
-    super.key,
-    required this.policies,
-    required this.selectedIndex,
-    required this.onChanged,
-  });
+  const AppPolicySwitcher({super.key, required this.policies, required this.selectedIndex, required this.onChanged});
 
   final List<AppPolicyOption> policies;
   final int selectedIndex;
@@ -146,7 +165,10 @@ class AppPolicySwitcher extends StatelessWidget {
                     decoration: ShapeDecoration(color: c.surfaceCard, shape: DsShape.shape(DsShape.radiusXs)),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: DsSpace.s4, vertical: DsSpace.s2),
-                      child: Text(context.l10n.sharedBest, style: AppTextStyles.captionStrong.copyWith(color: c.textPrimary)),
+                      child: Text(
+                        context.l10n.sharedBest,
+                        style: AppTextStyles.captionStrong.copyWith(color: c.textPrimary),
+                      ),
                     ),
                   ),
                 ],
@@ -191,10 +213,7 @@ class _Choice extends StatelessWidget {
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: inverse ? DsSize.controlMd : DsSize.controlLg),
             child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: DsSpace.s12,
-                vertical: inverse ? DsSpace.s4 : DsSpace.s8,
-              ),
+              padding: EdgeInsets.symmetric(horizontal: DsSpace.s12, vertical: inverse ? DsSpace.s4 : DsSpace.s8),
               child: Align(alignment: Alignment.center, widthFactor: 1, heightFactor: 1, child: child),
             ),
           ),

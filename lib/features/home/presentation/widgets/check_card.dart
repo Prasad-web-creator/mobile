@@ -26,6 +26,7 @@ class AppCheckCard extends StatelessWidget {
     this.glass = false,
     this.backLayer = false,
     this.blurGlass = true,
+    this.frontness,
   });
 
   final CheckSummary check;
@@ -38,6 +39,11 @@ class AppCheckCard extends StatelessWidget {
   final bool glass;
   final bool backLayer;
   final bool blurGlass;
+
+  /// How far this card is toward the front of a stack (0 back, 1 front); the
+  /// glass look follows it so a card moving forward turns into the front card
+  /// gradually. Defaults to [backLayer].
+  final double? frontness;
 
   static double heightFor(BuildContext context, {bool includesNote = false}) {
     final l10n = context.l10n;
@@ -75,7 +81,7 @@ class AppCheckCard extends StatelessWidget {
         2 +
         meta +
         14 +
-        status.clamp(24, double.infinity) +
+        status.clamp(24, double.infinity) * (l10n.localeName == 'ta' ? 2 : 1) +
         note +
         21 +
         caption.clamp(21, double.infinity) +
@@ -97,6 +103,7 @@ class AppCheckCard extends StatelessWidget {
     glass: glass,
     backLayer: backLayer,
     blurGlass: blurGlass,
+    frontness: frontness,
     onTap: onTap,
     customActions: customActions,
     child: TickerMode(
@@ -138,6 +145,7 @@ class AppCheckCardSurface extends StatelessWidget {
     this.glass = false,
     this.backLayer = false,
     this.blurGlass = true,
+    this.frontness,
     this.onTap,
     this.customActions,
   });
@@ -152,30 +160,43 @@ class AppCheckCardSurface extends StatelessWidget {
   final bool glass;
   final bool backLayer;
   final bool blurGlass;
+  final double? frontness;
   final VoidCallback? onTap;
   final Map<CustomSemanticsAction, VoidCallback>? customActions;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final front = (frontness ?? (backLayer ? 0.0 : 1.0)).clamp(0.0, 1.0);
+    // Glass: a back card is a faint 35% fill; the front card is frosted (a
+    // tinted gradient over a blur). In between, both blend by [front].
+    final back = c.surfaceCard.withValues(alpha: 0.35);
+    final blur = !glass || !blurGlass || front <= 0.01
+        ? null
+        : front >= 0.99
+        ? _frontBlur
+        : ImageFilter.blur(
+            sigmaX: DsEffect.checkCardBlur * front,
+            sigmaY: DsEffect.checkCardBlur * front,
+          );
     return AppPressableSurface(
-      color: glass && backLayer
-          ? c.surfaceCard.withValues(alpha: 0.35)
-          : surfaceColor ?? c.surfaceCard,
+      color: glass ? back : surfaceColor ?? c.surfaceCard,
       border: BorderSide(color: glass ? c.borderCheckGlass : c.borderSubtle),
-      gradient: glass && !backLayer
+      // Mid-move the look follows the finger each frame, so it isn't eased.
+      animate: front == 0 || front == 1,
+      gradient: glass && front > 0
           ? LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                c.surfaceCheckGlassTop,
-                c.surfaceCheckGlassTop,
-                c.surfaceCard,
+                Color.lerp(back, c.surfaceCheckGlassTop, front)!,
+                Color.lerp(back, c.surfaceCheckGlassTop, front)!,
+                Color.lerp(back, c.surfaceCard, front)!,
               ],
               stops: const [0, 0.18, 0.78],
             )
           : null,
-      backdropFilter: glass && !backLayer && blurGlass ? _frontBlur : null,
+      backdropFilter: blur,
       onTap: onTap,
       customActions: customActions,
       child: child,
@@ -264,13 +285,10 @@ class _CheckContent extends StatelessWidget {
     final patient = check.patientName == 'you'
         ? l10n.sharedYou
         : check.patientName;
-    final displayMeta = l10n.localeName == 'en'
-        ? check.meta
-        : [
-            if (patient.isNotEmpty) l10n.sharedForPatient(patient),
-            if (check.policyCount > 1)
-              l10n.sharedPoliciesCompared(check.policyCount),
-          ].join(' · ');
+    final compared = check.policyCount > 1
+        ? l10n.sharedPoliciesCompared(check.policyCount)
+        : '';
+    final hasMeta = patient.isNotEmpty || compared.isNotEmpty;
     final primary = glass ? c.textCheckGlassPrimary : c.textPrimary;
     final secondary = glass ? c.textCheckGlassSecondary : c.textSecondary;
     final meta = AppTextStyles.captionRegular.copyWith(
@@ -315,10 +333,38 @@ class _CheckContent extends StatelessWidget {
             ],
           ),
         ),
-        if (displayMeta.isNotEmpty) ...[
+        // The patient (a person icon and their name, not "For …") and how
+        // many policies were compared. Home cards keep this line's space even
+        // when it's empty, so every card's status sits at the same height.
+        if (hasMeta || home) ...[
           SizedBox(height: home ? DsSpace.s2 : DsSpace.s4),
-          Text(
-            displayMeta,
+          Text.rich(
+            TextSpan(
+              children: [
+                if (patient.isNotEmpty) ...[
+                  WidgetSpan(
+                    alignment: PlaceholderAlignment.middle,
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        end: DsSpace.s4,
+                      ),
+                      child: Icon(
+                        AppIcons.user,
+                        size: DsSize.iconXs,
+                        color: secondary,
+                        semanticLabel: l10n.sharedForPatient(patient),
+                      ),
+                    ),
+                  ),
+                  TextSpan(text: patient, semanticsLabel: ''),
+                ],
+                if (patient.isNotEmpty && compared.isNotEmpty)
+                  const TextSpan(text: ' · '),
+                if (compared.isNotEmpty) TextSpan(text: compared),
+                // Holds the line's height on a Home card with no meta.
+                if (!hasMeta) const TextSpan(text: ' '),
+              ],
+            ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: meta,
@@ -338,6 +384,9 @@ class _CheckContent extends StatelessWidget {
           secondary: secondary,
           coveredDot: glass ? c.statusCheckGlassCovered : null,
         ),
+        // On a fixed-height Home card the policy line sits at the bottom,
+        // whatever is above it.
+        if (home) const Spacer(),
         if (check.bestPolicyName.isNotEmpty) ...[
           if (home) ...[
             const SizedBox(height: 10),
@@ -395,7 +444,10 @@ class _CheckStatus extends StatelessWidget {
     final failed = check.statusKind == CheckStatusKind.failed;
     final note = _noteFor(check, context.l10n);
     final action = switch (check.statusKind) {
-      CheckStatusKind.verification => context.l10n.sharedAnswerOne,
+      CheckStatusKind.verification =>
+        check.awaitsAnswers
+            ? context.l10n.sharedAnswerOne
+            : context.l10n.sharedDetailsToConfirm,
       CheckStatusKind.failed when check.issue == null =>
         context.l10n.sharedTryAgain,
       _ => null,
@@ -405,90 +457,140 @@ class _CheckStatus extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         LayoutBuilder(
-          builder: (context, constraints) => Row(
-            children: [
-              if (checking)
-                SizedBox.square(
-                  dimension: DsSize.iconMd,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.5,
-                    color: c.buttonPrimary,
-                    backgroundColor: c.borderSubtle,
-                  ),
-                )
-              else if (check.issue == CheckIssue.review)
-                Icon(
-                  AppIcons.hourglassMedium,
-                  size: home ? DsSize.iconLg : DsSize.iconMd,
-                  color: secondary,
-                )
-              else if (failed)
-                Icon(
-                  AppIcons.warningCircle,
-                  size: home ? DsSize.iconLg : DsSize.iconMd,
-                  color: c.statusNotCovered,
-                )
-              else
-                AppStatusDot(
-                  kind: check.statusKind,
-                  size: home ? DsSize.indicatorDot : DsSpace.s8,
-                  color: check.statusKind == CheckStatusKind.covered
-                      ? coveredDot
-                      : null,
+          builder: (context, constraints) {
+            final statusText = failed && check.issue == null
+                ? context.l10n.sharedCouldNotCheck
+                : localizedCheckStatus(context.l10n, check.statusLabel);
+            final statusStyle =
+                (home ? AppTextStyles.checkStatus : AppTextStyles.compactStatus)
+                    .copyWith(color: checking ? secondary : primary);
+            final actionStyle = AppTextStyles.secondary.copyWith(
+              color: c.textLink,
+              fontWeight: AppTextStyles.semibold,
+            );
+            // In list rows, when the status and its link don't both fit on one
+            // line (Tamil), the link moves under the status instead of both
+            // being cut off.
+            final stacked =
+                !home &&
+                hasAction &&
+                () {
+                  final painter = TextPainter(
+                    textDirection: Directionality.of(context),
+                    textScaler: MediaQuery.textScalerOf(context),
+                    maxLines: 1,
+                  );
+                  double width(String text, TextStyle style) {
+                    painter.text = TextSpan(text: text, style: style);
+                    painter.layout();
+                    return painter.width;
+                  }
+
+                  final needed =
+                      DsSpace.s8 +
+                      DsSpace.s6 +
+                      width(statusText, statusStyle) +
+                      DsSpace.s8 +
+                      width(failed ? '↻ $action' : action, actionStyle);
+                  painter.dispose();
+                  return needed > constraints.maxWidth;
+                }();
+            final actionLink = AppPressable(
+              onTap: onAction,
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    if (failed) ...[
+                      WidgetSpan(
+                        alignment: PlaceholderAlignment.middle,
+                        child: Icon(
+                          AppIcons.arrowClockwise,
+                          size: DsSize.iconXs,
+                          color: c.textLink,
+                        ),
+                      ),
+                      const TextSpan(text: ' '),
+                    ],
+                    TextSpan(text: action),
+                  ],
                 ),
-              SizedBox(width: home ? DsSpace.s8 : DsSpace.s6),
-              Expanded(
-                child: Text(
-                  failed && check.issue == null
-                      ? context.l10n.sharedCouldNotCheck
-                      : localizedCheckStatus(context.l10n, check.statusLabel),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style:
-                      (home
-                              ? AppTextStyles.checkStatus
-                              : AppTextStyles.compactStatus)
-                          .copyWith(color: checking ? secondary : primary),
-                ),
+                maxLines: stacked ? 2 : 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: stacked ? TextAlign.start : TextAlign.end,
+                style: actionStyle,
               ),
-              if (hasAction) ...[
-                const SizedBox(width: DsSpace.s8),
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: constraints.maxWidth * .54,
-                  ),
-                  child: AppPressable(
-                    onTap: onAction,
-                    child: Text.rich(
-                      TextSpan(
-                        children: [
-                          if (failed) ...[
-                            WidgetSpan(
-                              alignment: PlaceholderAlignment.middle,
-                              child: Icon(
-                                AppIcons.arrowClockwise,
-                                size: DsSize.iconXs,
-                                color: c.textLink,
-                              ),
-                            ),
-                            const TextSpan(text: ' '),
-                          ],
-                          TextSpan(text: action),
-                        ],
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.end,
-                      style: AppTextStyles.secondary.copyWith(
-                        color: c.textLink,
-                        fontWeight: AppTextStyles.semibold,
-                      ),
+            );
+            final row = Row(
+              children: [
+                if (checking)
+                  SizedBox.square(
+                    dimension: DsSize.iconMd,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: c.buttonPrimary,
+                      backgroundColor: c.borderSubtle,
                     ),
+                  )
+                else if (check.issue == CheckIssue.review)
+                  Icon(
+                    AppIcons.hourglassMedium,
+                    size: home ? DsSize.iconLg : DsSize.iconMd,
+                    color: secondary,
+                  )
+                else if (failed)
+                  Icon(
+                    AppIcons.warningCircle,
+                    size: home ? DsSize.iconLg : DsSize.iconMd,
+                    color: c.statusNotCovered,
+                  )
+                else
+                  AppStatusDot(
+                    kind: check.statusKind,
+                    size: home ? DsSize.indicatorDot : DsSpace.s8,
+                    color: check.statusKind == CheckStatusKind.covered
+                        ? coveredDot
+                        : null,
                   ),
+                SizedBox(width: home ? DsSpace.s8 : DsSpace.s6),
+                Expanded(
+                  child: Builder(
+                    builder: (context) {
+                      final text = Text(
+                        statusText,
+                        maxLines: 1,
+                        overflow: home ? null : TextOverflow.ellipsis,
+                        style: statusStyle,
+                      );
+                      return text;
+                    },
+                  ),
+                ),
+                if (hasAction && !stacked) ...[
+                  const SizedBox(width: DsSpace.s8),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: constraints.maxWidth * .54,
+                    ),
+                    child: actionLink,
+                  ),
+                ],
+              ],
+            );
+            if (!stacked) return row;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                row,
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(
+                    start: DsSpace.s8 + DsSpace.s6,
+                    top: DsSpace.s2,
+                  ),
+                  child: actionLink,
                 ),
               ],
-            ],
-          ),
+            );
+          },
         ),
         if (note != null) ...[
           const SizedBox(height: DsSpace.s2),

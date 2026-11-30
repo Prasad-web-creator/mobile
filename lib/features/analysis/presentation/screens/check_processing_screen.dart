@@ -1,5 +1,6 @@
 import 'package:claimsupport/core/localization/localization.dart';
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,7 +8,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:claimsupport/core/design/design.dart';
 import 'package:claimsupport/core/design/widgets/app_buttons.dart';
-import 'package:claimsupport/core/design/widgets/app_design_surface.dart';
+import 'package:claimsupport/core/design/widgets/app_document_row.dart' show AppReadingBar;
 import 'package:claimsupport/core/design/widgets/app_illustration.dart';
 import 'package:claimsupport/core/design/widgets/app_sections.dart';
 import 'package:claimsupport/core/design/widgets/app_shells.dart';
@@ -15,7 +16,7 @@ import 'package:claimsupport/features/analysis/data/models/multi_analysis_sessio
 import 'package:claimsupport/features/analysis/data/repositories/analysis_repository.dart';
 import 'package:claimsupport/features/analysis/data/repositories/new_check_repository.dart';
 import 'package:claimsupport/features/analysis/presentation/widgets/analysis_exit_guard.dart';
-import 'package:claimsupport/features/analysis/presentation/widgets/clarification_dialog.dart';
+import 'package:claimsupport/features/analysis/presentation/widgets/check_questions_sheet.dart';
 import 'package:claimsupport/features/checks/presentation/check_completion_monitor.dart';
 import 'package:claimsupport/features/dashboard/presentation/controllers/dashboard_controller.dart';
 import 'package:claimsupport/features/home/presentation/controllers/home_checks_provider.dart';
@@ -42,7 +43,16 @@ class _CheckProcessingScreenState extends ConsumerState<CheckProcessingScreen>
   Future<bool>? _exitRequest;
   String? _status;
   PolicyAnalysisResult? _question;
+  AnalysisProgress _progress = const AnalysisProgress.unknown();
+  int _policyCount = 1;
+
+  /// The step the slowest policy is on (server stage key), for the title.
+  String? _stage;
   bool _submitting = false;
+
+  /// The question set the sheet already opened for by itself, so closing it
+  /// doesn't make it pop up again on the next poll.
+  String? _autoOpened;
   bool _disconnected = false;
   bool _answerFailed = false;
   bool _foreground = true;
@@ -174,6 +184,15 @@ class _CheckProcessingScreenState extends ConsumerState<CheckProcessingScreen>
         _status = status;
         _question = session.pendingClarification;
         _disconnected = false;
+        // Progress only moves forward, even if a poll reports an older count.
+        final fraction = session.progress.fraction;
+        if (fraction != null &&
+            (_progress.fraction == null || fraction >= _progress.fraction!)) {
+          _progress = session.progress;
+        }
+        final count = math.max(session.policyCount, session.policyAnalyses.length);
+        if (count > 0) _policyCount = count;
+        _stage = _slowestStage(session.policyAnalyses) ?? _stage;
       });
       if (_finished.contains(status)) {
         ref
@@ -183,6 +202,16 @@ class _CheckProcessingScreenState extends ConsumerState<CheckProcessingScreen>
         return;
       }
       if (_stopped.contains(status)) return;
+      final question = session.pendingClarification;
+      if (status == 'waiting_for_user' && question != null) {
+        final key = [question.policyId, for (final q in question.questions) (q as Map)['id']].join('|');
+        if (_autoOpened != key) {
+          _autoOpened = key;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && _foreground && !_submitting) unawaited(_answer(question));
+          });
+        }
+      }
       if (!_tracking) {
         _tracking = true;
         ref.read(checkCompletionMonitorProvider.notifier).track(widget.jobId);
@@ -196,16 +225,14 @@ class _CheckProcessingScreenState extends ConsumerState<CheckProcessingScreen>
 
   Future<void> _answer(PolicyAnalysisResult question) async {
     if (_submitting) return;
-    final answers = await showDialog<Map<String, dynamic>>(
-      context: context,
-      builder: (context) => AppDesignSurface(
-        child: ClarificationDialog(
-          clarificationData: {'questions': question.questions},
-          contextLabel: question.displayName == 'Policy' ? context.l10n.sharedPolicy : question.displayName,
-          onSubmit: (answers) => Navigator.of(context).pop(answers),
-          onCancel: () => Navigator.of(context).pop(),
-        ),
-      ),
+    if (ModalRoute.of(context)?.isCurrent == false) return;
+    final answers = await CheckQuestionsSheet.show(
+      context,
+      questions: [
+        for (final q in question.questions)
+          if (q is Map) Map<String, dynamic>.from(q),
+      ],
+      policyName: question.displayName == 'Policy' ? null : question.displayName,
     );
     if (!mounted ||
         answers == null ||
@@ -253,24 +280,22 @@ class _CheckProcessingScreenState extends ConsumerState<CheckProcessingScreen>
       'cancelled' => context.l10n.analysisCheckCancelled,
       'expired' => context.l10n.analysisCheckExpired,
       'created' => context.l10n.analysisCheckNotStarted,
-      'extracting_policy_metadata' ||
-      'analyzing' ||
-      'reanalyzing' ||
-      'completed' => context.l10n.analysisCheckingPolicies,
-      _ => context.l10n.analysisReadingDocuments,
+      _ => _stageTitle(context.l10n, _stage, _policyCount) ??
+          switch (status) {
+            'extracting_policy_metadata' ||
+            'analyzing' ||
+            'reanalyzing' ||
+            'completed' => context.l10n.analysisCheckingPolicies,
+            _ => context.l10n.analysisReadingDocuments,
+          },
     };
 
     return FlowShell(
       onClose: _leave,
-      bottomAction: OutlinedButton(
-        style: OutlinedButton.styleFrom(
-          minimumSize: const Size.fromHeight(DsSize.controlXl),
-          side: BorderSide(color: context.colors.borderSubtle),
-          foregroundColor: context.colors.textPrimary,
-          textStyle: AppTextStyles.subheadStrong,
-        ),
+      bottomAction: AppButton(
+        label: context.l10n.analysisGoHome,
+        style: AppButtonStyle.tertiary,
         onPressed: _cancelling ? null : () => _leave(goHome: true),
-        child: Text(context.l10n.analysisGoHome),
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
@@ -287,7 +312,12 @@ class _CheckProcessingScreenState extends ConsumerState<CheckProcessingScreen>
                 spacing: DsSpace.s16,
                 children: [
                   if (!stopped)
-                    Center(child: _ProcessingArtwork(active: !awaitingInput)),
+                    Center(
+                      child: _ProcessingArtwork(
+                        active: !awaitingInput,
+                        policyCount: _policyCount,
+                      ),
+                    ),
                   Semantics(
                     header: true,
                     liveRegion: true,
@@ -305,17 +335,23 @@ class _CheckProcessingScreenState extends ConsumerState<CheckProcessingScreen>
                       !_cancelling)
                     Center(
                       child: SizedBox(
-                        width: 120,
-                        child: ExcludeSemantics(
-                          child: LinearProgressIndicator(
-                            value: DsMotion.reduced(context) ? 0.45 : null,
-                            minHeight: 4,
-                            borderRadius: const BorderRadius.all(
-                              Radius.circular(4),
-                            ),
-                            color: c.buttonPrimary,
-                            backgroundColor: c.borderSubtle,
-                          ),
+                        width: 200,
+                        child: Column(
+                          spacing: DsSpace.s8,
+                          children: [
+                            // Real progress: steps the server has finished.
+                            AppReadingBar(progress: _progress.fraction),
+                            if (_progress.policyCount > 1)
+                              Text(
+                                context.l10n.checkPoliciesChecked(
+                                  _progress.policiesFinished,
+                                  _progress.policyCount,
+                                ),
+                                style: AppTextStyles.captionRegular.copyWith(
+                                  color: c.textSecondary,
+                                ),
+                              ),
+                          ],
                         ),
                       ),
                     ),
@@ -364,10 +400,15 @@ class _CheckProcessingScreenState extends ConsumerState<CheckProcessingScreen>
   }
 }
 
+/// The documents being compared, drawn as a small deck that shuffles: every
+/// cycle the front card slides out, tucks in behind, and the rest move up.
+/// One prescription plus one single sheet per policy (at most three).
+/// With reduce motion on, or while waiting for an answer, the deck rests.
 class _ProcessingArtwork extends StatefulWidget {
-  const _ProcessingArtwork({required this.active});
+  const _ProcessingArtwork({required this.active, required this.policyCount});
 
   final bool active;
+  final int policyCount;
 
   @override
   State<_ProcessingArtwork> createState() => _ProcessingArtworkState();
@@ -375,17 +416,37 @@ class _ProcessingArtwork extends StatefulWidget {
 
 class _ProcessingArtworkState extends State<_ProcessingArtwork>
     with SingleTickerProviderStateMixin {
+  static const _cardWidth = 112.0;
+  static const _cardHeight = 134.0;
+
   late final _controller = AnimationController(
     vsync: this,
-    duration: DsMotion.slow * 4,
-  );
+    duration: const Duration(milliseconds: 1500),
+  )..addStatusListener(_onStatus);
+
+  /// Cards from front to back.
+  late List<AppIllustrationKind> _order = _deck(widget.policyCount);
+
+  static List<AppIllustrationKind> _deck(int policies) => [
+    AppIllustrationKind.prescription,
+    for (var i = 0; i < policies.clamp(1, 3); i++) AppIllustrationKind.policySheet,
+  ];
+
+  bool get _moving => widget.active && !DsMotion.reduced(context);
+
+  void _onStatus(AnimationStatus status) {
+    if (status != AnimationStatus.completed || !mounted) return;
+    setState(() => _order = [..._order.skip(1), _order.first]);
+    _controller.value = 0;
+    if (_moving) _controller.forward();
+  }
 
   void _updateMotion() {
-    if (!widget.active || DsMotion.reduced(context)) {
+    if (!_moving) {
       _controller.stop();
       _controller.value = 0;
     } else if (!_controller.isAnimating) {
-      _controller.repeat(reverse: true);
+      _controller.forward();
     }
   }
 
@@ -398,6 +459,13 @@ class _ProcessingArtworkState extends State<_ProcessingArtwork>
   @override
   void didUpdateWidget(_ProcessingArtwork oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.policyCount != widget.policyCount) {
+      final first = _order.first;
+      final deck = _deck(widget.policyCount);
+      // Keep whichever document is in front where it is.
+      final at = deck.indexOf(first);
+      _order = [...deck.skip(at), ...deck.take(at)];
+    }
     if (oldWidget.active != widget.active) _updateMotion();
   }
 
@@ -407,40 +475,124 @@ class _ProcessingArtworkState extends State<_ProcessingArtwork>
     super.dispose();
   }
 
+  /// Resting place of the card [slot] places from the front.
+  static ({Offset offset, double turn, double scale}) _slot(double slot) => (
+    offset: Offset(slot * 14, slot * -12),
+    turn: slot * 0.012,
+    scale: 1 - slot * 0.05,
+  );
+
   @override
   Widget build(BuildContext context) {
-    final progress = _controller.drive(CurveTween(curve: DsMotion.slowCurve));
+    final count = _order.length;
     return SizedBox(
-      width: 180,
-      height: 190,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          const Positioned(
-            right: 0,
-            top: 0,
-            width: 112,
-            height: 140,
-            child: FittedBox(
-              child: AppIllustration(AppIllustrationKind.policy),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            bottom: 0,
-            width: 112,
-            height: 140,
-            child: SlideTransition(
-              position: progress.drive(
-                Tween(begin: Offset.zero, end: const Offset(.28, -.12)),
+      width: 200,
+      height: 196,
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) {
+          // Hold for a beat, then shuffle.
+          final t = const Interval(0.2, 1, curve: Curves.easeInOutCubic)
+              .transform(_controller.value);
+          final cards = <(int, Widget)>[];
+          for (var index = 0; index < count; index++) {
+            final ({Offset offset, double turn, double scale}) place;
+            int depth;
+            if (index == 0) {
+              // Front card: out to the left, then into the back slot.
+              final back = _slot(count - 1.0);
+              final out = Offset(-_cardWidth * 0.95, 18);
+              final firstHalf = t < 0.5;
+              final k = firstHalf ? t / 0.5 : (t - 0.5) / 0.5;
+              place = firstHalf
+                  ? (
+                      offset: Offset.lerp(Offset.zero, out, Curves.easeOut.transform(k))!,
+                      turn: -0.03 * k,
+                      scale: 1.0,
+                    )
+                  : (
+                      offset: Offset.lerp(out, back.offset, Curves.easeInOut.transform(k))!,
+                      turn: -0.03 + (back.turn + 0.03) * k,
+                      scale: 1 + (back.scale - 1) * k,
+                    );
+              depth = firstHalf ? count : -1;
+            } else {
+              final from = _slot(index.toDouble());
+              final to = _slot(index - 1.0);
+              place = (
+                offset: Offset.lerp(from.offset, to.offset, t)!,
+                turn: from.turn + (to.turn - from.turn) * t,
+                scale: from.scale + (to.scale - from.scale) * t,
+              );
+              depth = count - index;
+            }
+            cards.add((
+              depth,
+              Positioned(
+                key: ValueKey(index),
+                left: 40,
+                top: 46,
+                width: _cardWidth,
+                height: _cardHeight,
+                child: Transform.translate(
+                  offset: place.offset,
+                  child: Transform.rotate(
+                    angle: place.turn * 2 * math.pi,
+                    child: Transform.scale(
+                      scale: place.scale,
+                      child: FittedBox(child: AppIllustration(_order[index])),
+                    ),
+                  ),
+                ),
               ),
-              child: const FittedBox(
-                child: AppIllustration(AppIllustrationKind.prescription),
-              ),
-            ),
-          ),
-        ],
+            ));
+          }
+          cards.sort((a, b) => a.$1.compareTo(b.$1));
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [for (final card in cards) card.$2],
+          );
+        },
       ),
     );
   }
 }
+
+/// The server's steps for one policy, in order.
+const _stageOrder = [
+  'queued',
+  'prescription_extraction',
+  'policy_extraction',
+  'validation',
+  'rule_engine',
+  'evidence_retrieval',
+  'coverage_analysis',
+  'report',
+];
+
+/// The step of the policy furthest behind, so the title never runs ahead of
+/// what's still happening. Null while any policy hasn't reported a step yet
+/// ("queued" is also what a missing step reads as), so the title falls back to
+/// the job's own status.
+String? _slowestStage(List<PolicyAnalysisResult> policies) {
+  if (policies.any((policy) => !policy.isDone && policy.stage == 'queued')) return null;
+  final steps = [
+    for (final policy in policies)
+      if (!policy.isDone && _stageOrder.contains(policy.stage)) _stageOrder.indexOf(policy.stage),
+  ];
+  if (steps.isEmpty) return null;
+  return _stageOrder[steps.reduce(math.min)];
+}
+
+/// What the check is doing, in words people use: reading, comparing,
+/// putting results together — not "extracting" or "rule engine".
+String? _stageTitle(AppLocalizations l10n, String? stage, int policies) => switch (stage) {
+  'prescription_extraction' => l10n.processingReadingPrescription,
+  'policy_extraction' => l10n.processingReadingPolicy(policies),
+  'validation' => l10n.processingMatchingDetails,
+  'rule_engine' => l10n.processingCheckingRules,
+  'evidence_retrieval' => l10n.processingFindingClauses,
+  'coverage_analysis' => l10n.processingComparing(policies),
+  'report' => l10n.processingPreparing,
+  _ => null,
+};
