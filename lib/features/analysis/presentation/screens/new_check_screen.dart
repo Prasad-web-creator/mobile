@@ -34,6 +34,14 @@ import 'package:claimsupport/features/prescriptions/presentation/controllers/pre
 
 enum _DocumentSource { camera, file, photos, typed }
 
+/// An upload the person stopped (or left), or whose policy questions they
+/// declined: nothing of that document is saved.
+class _UploadStopped implements Exception {
+  const _UploadStopped({this.policy = false});
+
+  final bool policy;
+}
+
 class NewCheckScreen extends ConsumerStatefulWidget {
   const NewCheckScreen({
     super.key,
@@ -55,7 +63,16 @@ class _NewCheckScreenState extends ConsumerState<NewCheckScreen> {
   late final VoidCallback _removeExitGuard;
   Future<bool>? _startExit;
   String? _startingJobId;
-  bool _startCancelled = false;
+
+  /// The person left while the check was starting: it runs in the background
+  /// and this screen no longer opens its progress.
+  bool _leftWhileStarting = false;
+
+  /// The document being added, from upload until it is saved for good (read
+  /// as valid and, for a policy, every question answered). Leaving meanwhile
+  /// asks first; stopping cancels it and nothing is saved.
+  CancelToken? _upload;
+  Future<bool>? _stopUploadRequest;
   String _requestId = _newRequestId();
   String? _jobId;
   Prescription? _treatment;
@@ -82,7 +99,7 @@ class _NewCheckScreenState extends ConsumerState<NewCheckScreen> {
     _removeExitGuard = registerAnalysisExitGuard(
       ref,
       '/check/new',
-      _confirmStartingExit,
+      _confirmExit,
     );
     if (widget.addPrescriptionOnly) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -137,27 +154,63 @@ class _NewCheckScreenState extends ConsumerState<NewCheckScreen> {
     if (mounted && _incoming?.id == id) setState(() => _incoming = null);
   }
 
-  Future<bool> _confirmStartingExit() {
-    final job = _startingJobId;
-    if (job == null) return Future.value(true);
-    return _startExit ??= _stopStartingJob(
-      job,
-    ).whenComplete(() => _startExit = null);
+  /// Every way out of this screen (back, close, a route change) asks first
+  /// while a document is uploading or a check is starting.
+  Future<bool> _confirmExit() {
+    if (_upload != null) return _confirmStopUpload();
+    if (_startingJobId == null) return Future.value(true);
+    // The check keeps starting and then runs in the background; [_start]
+    // tracks it so the person is notified.
+    return _startExit ??= confirmLeavingAnalysis(context)
+        .then((leave) {
+          // Asked once: the rest of this exit goes through without asking.
+          if (leave) {
+            _startingJobId = null;
+            _leftWhileStarting = true;
+          }
+          return leave;
+        })
+        .whenComplete(() => _startExit = null);
   }
 
-  Future<bool> _stopStartingJob(String jobId) async {
-    if (!await confirmStoppingAnalysis(context) || !mounted) return false;
-    try {
-      await ref.read(newCheckRepositoryProvider).cancelJob(jobId);
-      if (mounted) {
-        _startCancelled = true;
-        _startingJobId = null;
-        _resetJob();
-      }
-      return true;
-    } catch (_) {
-      _showMessage(context.l10n.analysisStopFailed, error: true);
-      return false;
+  /// True when the person chose to stop the current upload (it is cancelled
+  /// and will not be saved), false to keep uploading.
+  Future<bool> _confirmStopUpload() {
+    final upload = _upload;
+    if (upload == null) return Future.value(true);
+    return _stopUploadRequest ??= confirmStoppingUpload(context)
+        .then((stop) {
+          if (stop) {
+            upload.cancel();
+            if (mounted && identical(_upload, upload)) {
+              setState(() => _upload = null);
+            }
+          }
+          return stop;
+        })
+        .whenComplete(() => _stopUploadRequest = null);
+  }
+
+  /// Whether [upload] should still be saved: waits for an open "Stop
+  /// uploading?" question first, so a stop chosen there always wins.
+  Future<bool> _stillWanted(CancelToken upload) async {
+    final pending = _stopUploadRequest;
+    if (pending != null) await pending;
+    return mounted && !upload.isCancelled;
+  }
+
+  CancelToken _beginUpload() {
+    final upload = CancelToken();
+    setState(() => _upload = upload);
+    return upload;
+  }
+
+  void _endUpload(CancelToken? upload) {
+    if (upload == null || !identical(_upload, upload)) return;
+    if (mounted) {
+      setState(() => _upload = null);
+    } else {
+      _upload = null;
     }
   }
 
@@ -313,6 +366,7 @@ class _NewCheckScreenState extends ConsumerState<NewCheckScreen> {
     String jobId,
     String filename,
     List<int> bytes,
+    CancelToken upload,
   ) async {
     var reading = PolicyContinuityReading.empty;
     final policy = await repository.uploadPolicy(
@@ -321,11 +375,19 @@ class _NewCheckScreenState extends ConsumerState<NewCheckScreen> {
       bytes: bytes,
       onUploadProgress: _onUploadProgress,
       onReading: (value) => reading = value,
+      cancelToken: upload,
     );
+    if (!await _stillWanted(upload)) {
+      await repository.discardPolicy(policy.id);
+      throw const _UploadStopped();
+    }
     _readings[policy.id] = reading;
-    if (!mounted) return null;
     final existing = await repository.findDuplicatePolicyByNumber(policy);
-    if (!mounted) return null;
+    if (!await _stillWanted(upload)) {
+      _readings.remove(policy.id);
+      await repository.discardPolicy(policy.id);
+      throw const _UploadStopped();
+    }
     if (existing != null) {
       final keepNew = await _confirmDuplicatePolicyNumber(policy, existing);
       if (!mounted) return null;
@@ -349,30 +411,63 @@ class _NewCheckScreenState extends ConsumerState<NewCheckScreen> {
   }
 
   /// Asks a newly added policy's new / renewed questions (only what its
-  /// document doesn't state) and stores the answers on the policy, so waiting
-  /// periods count from the right date. Closing the sheet keeps the document's.
-  Future<void> _completePolicyDetails(String policyId, NewCheckRepository repository) async {
-    final reading = _readings.remove(policyId);
+  /// document doesn't state), then saves the policy for good with the answers,
+  /// so waiting periods count from the right date. The policy is saved only
+  /// once every question is answered: closing the questions asks whether to
+  /// stop, and stopping (or leaving) discards it.
+  Future<void> _completePolicyDetails(
+    String policyId,
+    NewCheckRepository repository,
+    CancelToken upload,
+  ) async {
+    final reading = _readings.remove(policyId) ?? PolicyContinuityReading.empty;
     final policy = _newPolicies[policyId];
-    if (reading == null || policy == null || !mounted) return;
-    final answers = await askPolicyDetails(
-      context,
-      reading,
-      policyName: DocumentSummary.policy(policy).title,
-    );
-    if (!mounted || !answers.hasAnswers) return;
-    try {
-      await repository.saveContinuity(policyId, answers);
-    } catch (_) {
-      _showMessage(context.l10n.sharedConfirmPolicyFailed, error: true);
+    while (policy != null && await _stillWanted(upload)) {
+      if (!mounted) break;
+      final answers = await askPolicyDetails(
+        context,
+        reading,
+        policyName: DocumentSummary.policy(policy).title,
+      );
+      if (!await _stillWanted(upload)) break;
+      if (answers != null) {
+        try {
+          await repository.confirmPolicy(policyId, answers);
+        } catch (_) {
+          _dropNewPolicy(policyId);
+          await repository.discardPolicy(policyId);
+          if (mounted) {
+            _showMessage(context.l10n.sharedConfirmPolicyFailed, error: true);
+          }
+          return;
+        }
+        if (mounted) ref.invalidate(checkPoliciesProvider);
+        return;
+      }
+      if (!mounted || await confirmStoppingPolicyDetails(context)) break;
     }
+    _dropNewPolicy(policyId);
+    await repository.discardPolicy(policyId);
+    throw const _UploadStopped(policy: true);
   }
 
+  void _dropNewPolicy(String policyId) {
+    if (!mounted) return;
+    setState(() {
+      _newPolicies.remove(policyId);
+      _policyIds = {..._policyIds}..remove(policyId);
+    });
+    ref.invalidate(checkPoliciesProvider);
+    ref.invalidate(policiesProvider);
+  }
+
+  /// Uploads a prescription and, once it is read as valid, saves it for good.
   Future<String?> _saveTreatmentRecord(
     NewCheckRepository repository,
     String jobId,
     String filename,
-    List<int> bytes, {
+    List<int> bytes,
+    CancelToken upload, {
     bool selectInList = true,
   }) async {
     final treatment = await repository.uploadTreatment(
@@ -380,7 +475,18 @@ class _NewCheckScreenState extends ConsumerState<NewCheckScreen> {
       filename: filename,
       bytes: bytes,
       onUploadProgress: _onUploadProgress,
+      cancelToken: upload,
     );
+    if (!await _stillWanted(upload)) {
+      await repository.discardPrescription(treatment.id);
+      throw const _UploadStopped();
+    }
+    try {
+      await repository.confirmPrescription(treatment.id);
+    } catch (_) {
+      await repository.discardPrescription(treatment.id);
+      rethrow;
+    }
     if (!mounted) return null;
     setState(() {
       _newTreatments[treatment.id] = treatment;
@@ -505,6 +611,7 @@ class _NewCheckScreenState extends ConsumerState<NewCheckScreen> {
     bool isPolicy,
     Future<bool> Function() consent,
   ) async {
+    CancelToken? upload;
     try {
       final length = await file.length();
       if (!mounted) return false;
@@ -560,6 +667,7 @@ class _NewCheckScreenState extends ConsumerState<NewCheckScreen> {
       if (!await consent() || !mounted) return false;
       final jobId = await _ensureJob(repository);
       if (!mounted) return false;
+      final current = upload = _beginUpload();
       _startIncoming(
         isPolicy
             ? context.l10n.analysisNewPolicy
@@ -568,61 +676,101 @@ class _NewCheckScreenState extends ConsumerState<NewCheckScreen> {
       final bytes = await file.readAsBytes();
 
       final savedId = isPolicy
-          ? await _savePolicyRecord(repository, jobId, file.name, bytes)
-          : await _saveTreatmentRecord(repository, jobId, file.name, bytes);
+          ? await _savePolicyRecord(repository, jobId, file.name, bytes, current)
+          : await _saveTreatmentRecord(repository, jobId, file.name, bytes, current);
       // Finish this card before the next file starts its own.
       await _finishIncoming(savedId);
+      if (!mounted) return false;
       ref.invalidate(dashboardStatsProvider);
-      if (isPolicy && savedId != null) await _completePolicyDetails(savedId, repository);
+      if (isPolicy && savedId != null) {
+        await _completePolicyDetails(savedId, repository, current);
+        if (mounted) ref.invalidate(dashboardStatsProvider);
+      }
     } on WrongDocumentTypeException catch (wrong) {
       if (!mounted) return false;
       _readTimer?.cancel();
       setState(() => _incoming = null);
+      _endUpload(upload);
       final moveToRightList = await _confirmWrongDocumentType(
         detectedType: wrong.detectedType,
       );
       if (!mounted || moveToRightList != true) return true;
+      final movedIsPolicy = wrong.detectedType == 'policy';
       final jobId = await _ensureJob(repository);
       if (!mounted) return false;
+      final moved = upload = _beginUpload();
       _startIncoming(
-        wrong.detectedType == 'policy'
+        movedIsPolicy
             ? context.l10n.analysisNewPolicy
             : context.l10n.analysisNewPrescription,
       );
-      if (wrong.detectedType == 'policy') {
-        final savedId = await _savePolicyRecord(repository, jobId, wrong.filename, wrong.bytes);
-        if (!mounted) return false;
-        _showMessage(context.l10n.analysisSavedToPolicies, error: false);
-        if (savedId != null) await _completePolicyDetails(savedId, repository);
-      } else {
-        await _saveTreatmentRecord(
-          repository,
-          jobId,
-          wrong.filename,
-          wrong.bytes,
-          selectInList: false,
-        );
-        _showMessage(context.l10n.analysisSavedToPrescriptions, error: false);
+      try {
+        if (movedIsPolicy) {
+          final savedId = await _savePolicyRecord(repository, jobId, wrong.filename, wrong.bytes, moved);
+          if (!mounted) return false;
+          _showMessage(context.l10n.analysisSavedToPolicies, error: false);
+          if (savedId != null) await _completePolicyDetails(savedId, repository, moved);
+        } else {
+          await _saveTreatmentRecord(
+            repository,
+            jobId,
+            wrong.filename,
+            wrong.bytes,
+            moved,
+            selectInList: false,
+          );
+          if (!mounted) return false;
+          _showMessage(context.l10n.analysisSavedToPrescriptions, error: false);
+        }
+      } on _UploadStopped catch (stopped) {
+        _uploadStopped(stopped, isPolicy: movedIsPolicy);
+        return true;
+      } on DioException catch (error) {
+        if (!CancelToken.isCancel(error) && !moved.isCancelled) rethrow;
+        _uploadStopped(const _UploadStopped(), isPolicy: movedIsPolicy);
+        return true;
       }
-      ref.invalidate(dashboardStatsProvider);
+      if (mounted) ref.invalidate(dashboardStatsProvider);
+    } on _UploadStopped catch (stopped) {
+      _uploadStopped(stopped, isPolicy: isPolicy);
     } on DuplicateCheckPolicy {
       _showMessage(context.l10n.analysisThisPolicySaved, error: false);
     } on UnreadableCheckDocument {
       if (!isPolicy) _resetJob();
-      _showMessage(context.l10n.analysisUnreadable, error: true);
+      _showMessage(
+        isPolicy ? context.l10n.analysisUnreadablePolicy : context.l10n.analysisUnreadablePrescription,
+        error: true,
+      );
+    } on InvalidCheckDocument {
+      if (!isPolicy) _resetJob();
+      _showMessage(
+        isPolicy ? context.l10n.analysisInvalidPolicy : context.l10n.analysisInvalidPrescription,
+        error: true,
+      );
     } on DioException catch (error) {
+      if (CancelToken.isCancel(error) || (upload?.isCancelled ?? false)) {
+        _uploadStopped(const _UploadStopped(), isPolicy: isPolicy);
+        return true;
+      }
       if (_isJobExpired(error)) _resetJob();
       _showMessage(
         error.response?.statusCode == 413
             ? config.uploadLimitMessage
             : const {400, 415, 422}.contains(error.response?.statusCode)
-            ? context.l10n.analysisUnreadable
+            ? (isPolicy
+                  ? context.l10n.analysisUnreadablePolicy
+                  : context.l10n.analysisUnreadablePrescription)
             : context.l10n.analysisAddDocumentFailed,
         error: true,
       );
     } catch (_) {
-      _showMessage(context.l10n.analysisAddDocumentFailed, error: true);
+      if (upload?.isCancelled ?? false) {
+        _uploadStopped(const _UploadStopped(), isPolicy: isPolicy);
+      } else if (mounted) {
+        _showMessage(context.l10n.analysisAddDocumentFailed, error: true);
+      }
     } finally {
+      _endUpload(upload);
       // A document still being read here failed or moved to the other list.
       if (mounted && _incoming?.id == null) {
         _readTimer?.cancel();
@@ -632,6 +780,19 @@ class _NewCheckScreenState extends ConsumerState<NewCheckScreen> {
     return true;
   }
 
+  /// The upload was stopped, left or its questions declined: nothing was saved.
+  void _uploadStopped(_UploadStopped stopped, {required bool isPolicy}) {
+    // The analysis job may still hold the discarded prescription.
+    if (!isPolicy) _resetJob();
+    if (!mounted) return;
+    _readTimer?.cancel();
+    setState(() => _incoming = null);
+    _showMessage(
+      stopped.policy ? context.l10n.policyNotSaved : context.l10n.uploadStopped,
+      error: false,
+    );
+  }
+
   Future<void> _start(List<String> selection) async {
     final treatment = _treatment;
     if (treatment == null || selection.isEmpty || _starting || _busy) return;
@@ -639,7 +800,7 @@ class _NewCheckScreenState extends ConsumerState<NewCheckScreen> {
     final monitor = ref.read(checkCompletionMonitorProvider.notifier);
     setState(() {
       _starting = true;
-      _startCancelled = false;
+      _leftWhileStarting = false;
       _message = null;
     });
     try {
@@ -653,11 +814,13 @@ class _NewCheckScreenState extends ConsumerState<NewCheckScreen> {
         if (exit != null) await exit;
         _startingJobId = null;
       }
-      if (!mounted || _startCancelled) return;
+      // Tracked even if the person left while it started: the check runs in
+      // the background and they are notified when it is ready.
       monitor.track(jobId);
+      if (!mounted || _leftWhileStarting) return;
       context.pushReplacement('/check/processing/$jobId');
     } catch (error) {
-      if (_startCancelled) return;
+      if (_leftWhileStarting) return;
       if (_isJobExpired(error)) _resetJob();
       _showMessage(context.l10n.analysisStartFailed, error: true);
     } finally {
@@ -763,9 +926,17 @@ class _NewCheckScreenState extends ConsumerState<NewCheckScreen> {
         : DocumentCardType.prescription;
 
     return PopScope<Object?>(
-      canPop: !_choosePolicies,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _choosePolicies && !interactionLocked) _setStep(false);
+      canPop: !_choosePolicies && _upload == null,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        if (_upload != null) {
+          // Stopping on the first step leaves, as back does when idle.
+          if (await _confirmStopUpload() && mounted && !_choosePolicies) {
+            _close();
+          }
+          return;
+        }
+        if (_choosePolicies && !interactionLocked) _setStep(false);
       },
       child: FlowShell(
         title: _choosePolicies

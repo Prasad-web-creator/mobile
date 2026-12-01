@@ -93,9 +93,10 @@ PolicyContinuityAnswers policyDetailsAnswers(PolicyContinuityReading reading, Ma
 }
 
 /// Asks what the document doesn't state about [reading]'s policy. Returns the
-/// answers to store (the document's own when nothing needs asking), or the
-/// document's alone when the sheet is closed.
-Future<PolicyContinuityAnswers> askPolicyDetails(
+/// answers to store (the document's own when nothing needs asking), or null
+/// when the sheet is closed before every question is answered: a policy is
+/// saved only once all of them are.
+Future<PolicyContinuityAnswers?> askPolicyDetails(
   BuildContext context,
   PolicyContinuityReading reading, {
   String? policyName,
@@ -111,7 +112,7 @@ Future<PolicyContinuityAnswers> askPolicyDetails(
     questions: questions,
     questionsFor: (answers) => policyDetailsQuestions(l10n, reading, answers),
   );
-  return given == null ? reading.known : policyDetailsAnswers(reading, given);
+  return given == null ? null : policyDetailsAnswers(reading, given);
 }
 
 bool? _renewal(PolicyContinuityReading reading, Map<String, dynamic> answers) =>

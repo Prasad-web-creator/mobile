@@ -731,7 +731,7 @@ abstract class AppLocalizations {
   /// No description provided for @analysisInvalidPolicy.
   ///
   /// In en, this message translates to:
-  /// **'Invalid policy'**
+  /// **'Invalid policy. Please check and upload a valid policy document.'**
   String get analysisInvalidPolicy;
 
   /// No description provided for @analysisInvalidPolicyHint.
@@ -749,7 +749,7 @@ abstract class AppLocalizations {
   /// No description provided for @analysisInvalidPrescription.
   ///
   /// In en, this message translates to:
-  /// **'Invalid Prescription'**
+  /// **'Invalid prescription. Please check and upload a valid prescription.'**
   String get analysisInvalidPrescription;
 
   /// No description provided for @analysisInvalidPrescriptionHint.
@@ -1609,6 +1609,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t read this document. Try a clearer photo.'**
   String get analysisUnreadable;
+
+  /// No description provided for @analysisUnreadablePrescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read this prescription. Please upload a clearer prescription.'**
+  String get analysisUnreadablePrescription;
+
+  /// No description provided for @analysisUnreadablePolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read this policy. Please upload a clearer policy document.'**
+  String get analysisUnreadablePolicy;
 
   /// No description provided for @analysisUploadFile.
   ///
@@ -4993,6 +5005,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Putting your results together…'**
   String get processingPreparing;
+
+  /// No description provided for @uploadStopTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop uploading?'**
+  String get uploadStopTitle;
+
+  /// No description provided for @uploadStopMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This document is still being uploaded and checked. If you stop now, it won\'t be saved.'**
+  String get uploadStopMessage;
+
+  /// No description provided for @uploadKeepUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep uploading'**
+  String get uploadKeepUploading;
+
+  /// No description provided for @uploadStopAndDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop & discard'**
+  String get uploadStopAndDiscard;
+
+  /// No description provided for @uploadStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload stopped. The document was not saved.'**
+  String get uploadStopped;
+
+  /// No description provided for @policyDetailsStopTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop adding this policy?'**
+  String get policyDetailsStopTitle;
+
+  /// No description provided for @policyDetailsStopMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'A policy is saved only after you answer all its questions. If you stop now, it won\'t be saved.'**
+  String get policyDetailsStopMessage;
+
+  /// No description provided for @policyDetailsKeepAnswering.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer questions'**
+  String get policyDetailsKeepAnswering;
+
+  /// No description provided for @policyNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'The policy was not saved.'**
+  String get policyNotSaved;
+
+  /// No description provided for @analysisLeaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave this screen?'**
+  String get analysisLeaveTitle;
+
+  /// No description provided for @analysisLeaveMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your check will keep running in the background. We\'ll notify you when the result is ready.'**
+  String get analysisLeaveMessage;
+
+  /// No description provided for @analysisStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay'**
+  String get analysisStay;
+
+  /// No description provided for @analysisLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get analysisLeave;
 }
 
 class _AppLocalizationsDelegate

@@ -216,7 +216,9 @@ class AppCheckRow extends StatelessWidget {
   });
 
   final CheckSummary check;
-  final VoidCallback onTap;
+
+  /// Null when the check can't be opened (one that failed).
+  final VoidCallback? onTap;
   final VoidCallback? onAction;
   final VoidCallback? onLongPress;
   final bool? selected;
@@ -459,7 +461,7 @@ class _CheckStatus extends StatelessWidget {
         LayoutBuilder(
           builder: (context, constraints) {
             final statusText = failed && check.issue == null
-                ? context.l10n.sharedCouldNotCheck
+                ? context.l10n.analysisStatusFailed
                 : localizedCheckStatus(context.l10n, check.statusLabel);
             final statusStyle =
                 (home ? AppTextStyles.checkStatus : AppTextStyles.compactStatus)

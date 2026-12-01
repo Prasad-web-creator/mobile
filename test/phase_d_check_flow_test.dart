@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,6 +21,7 @@ import 'package:claimsupport/core/localization/localization.dart';
 import 'package:claimsupport/features/analysis/presentation/screens/new_check_screen.dart';
 import 'package:claimsupport/features/checks/presentation/check_completion_monitor.dart';
 import 'package:claimsupport/features/policies/data/models/policy.dart';
+import 'package:claimsupport/features/policies/data/models/policy_continuity.dart';
 import 'package:claimsupport/features/prescriptions/data/models/prescription.dart';
 import 'package:claimsupport/features/prescriptions/presentation/screens/typed_prescription_screen.dart';
 
@@ -105,6 +108,88 @@ class _FakeRepository implements NewCheckRepository {
     if (cancelFails) throw StateError('Fixture cancellation failed');
     jobStatus = 'cancelled';
   }
+
+  /// Uploads wait for this (when set) or for their cancellation.
+  Completer<void>? uploadGate;
+  PolicyContinuityReading reading = PolicyContinuityReading.empty;
+  final confirmed = <String>[];
+  final confirmedAnswers = <PolicyContinuityAnswers>[];
+  final discarded = <String>[];
+
+  Future<void> _uploading(String record, CancelToken? token) async {
+    await Future.any<Object?>([
+      uploadGate?.future ?? Future<void>.value(),
+      if (token != null) token.whenCancel,
+    ]);
+    if (token?.isCancelled ?? false) {
+      // As the real repository does: a stopped upload deletes its record.
+      discarded.add(record);
+      throw DioException.requestCancelled(
+        requestOptions: RequestOptions(path: '/upload'),
+        reason: 'stopped',
+      );
+    }
+  }
+
+  @override
+  Future<Prescription> uploadTreatment({
+    required String jobId,
+    required String filename,
+    required List<int> bytes,
+    ValueChanged<double>? onUploadProgress,
+    CancelToken? cancelToken,
+  }) async {
+    await _uploading('rx-new', cancelToken);
+    return Prescription.fromJson({
+      'id': 'rx-new',
+      'diagnosis': 'Uploaded treatment',
+      'gridFsFileId': 'rx-file',
+      'createdAt': _savedToday(40),
+    });
+  }
+
+  @override
+  Future<Policy> uploadPolicy({
+    required String jobId,
+    required String filename,
+    required List<int> bytes,
+    bool throwOnDuplicate = false,
+    ValueChanged<double>? onUploadProgress,
+    ValueChanged<PolicyContinuityReading>? onReading,
+    CancelToken? cancelToken,
+  }) async {
+    await _uploading('policy-new', cancelToken);
+    onReading?.call(reading);
+    return Policy.fromJson({
+      'id': 'policy-new',
+      'policyName': 'Uploaded Health Plan',
+      'status': 'Active',
+    });
+  }
+
+  @override
+  Future<Prescription?> findMatchingPrescriptionFile(String filename, int fileSize) async => null;
+
+  @override
+  Future<Policy?> findMatchingPolicyFile(String filename, int fileSize) async => null;
+
+  @override
+  Future<Policy?> findDuplicatePolicyByNumber(Policy candidate) async => null;
+
+  @override
+  Future<void> confirmPrescription(String prescriptionId) async => confirmed.add(prescriptionId);
+
+  @override
+  Future<void> confirmPolicy(String policyId, PolicyContinuityAnswers answers) async {
+    confirmed.add(policyId);
+    confirmedAnswers.add(answers);
+  }
+
+  @override
+  Future<void> discardPrescription(String id) async => discarded.add(id);
+
+  @override
+  Future<void> discardPolicy(String id) async => discarded.add(id);
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -229,6 +314,51 @@ Future<GoRouter> _app(
 }
 
 Finder _button(String label) => find.widgetWithText(AppButton, label);
+
+const _filePicker = MethodChannel('miguelruivo.flutter.plugins.filepicker');
+
+/// A real file for the picker to return: the app reads its size from disk.
+late final File _pickedFile;
+
+/// The next "Upload file" picks [name].
+void _pickFile(WidgetTester tester, String name) {
+  final messenger = tester.binding.defaultBinaryMessenger;
+  messenger.setMockMethodCallHandler(
+    _filePicker,
+    (_) async => [
+      {
+        'name': name,
+        'path': _pickedFile.path,
+        'bytes': Uint8List.fromList(const [1, 2, 3]),
+        'size': 3,
+      },
+    ],
+  );
+  addTearDown(() => messenger.setMockMethodCallHandler(_filePicker, null));
+}
+
+/// Taps Add new → Upload file → consent. The upload is then in progress (its
+/// reading bar animates, so frames are pumped rather than settled).
+Future<void> _startUpload(WidgetTester tester, String name) async {
+  _pickFile(tester, name);
+  await tester.tap(_row('Add new'));
+  await tester.pumpAndSettle();
+  await tester.tap(_row('Upload file'));
+  await tester.pump();
+  // Let the real file read (its size) finish.
+  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+  await tester.pumpAndSettle();
+  await tester.tap(_button('Accept and continue'));
+  await _frames(tester);
+}
+
+/// Pumps frames, letting real file reads (the picked file) finish between them.
+Future<void> _frames(WidgetTester tester, [int count = 6]) async {
+  for (var i = 0; i < count; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await tester.pump(const Duration(milliseconds: 300));
+  }
+}
 Finder _row(String label) => find.byWidgetPredicate(
   (widget) => widget is AppDocumentRow && widget.title == label,
 );
@@ -250,6 +380,15 @@ void main() {
       }
       await font.load();
     }
+    final folder = await Directory.systemTemp.createTemp('check-upload');
+    _pickedFile = await File('${folder.path}/picked.pdf').writeAsBytes(const [1, 2, 3]);
+    addTearDown(() async {
+      try {
+        await folder.delete(recursive: true);
+      } on FileSystemException {
+        // Windows may still hold the file briefly; it is only a temp file.
+      }
+    });
   });
 
   testWidgets(
@@ -530,7 +669,7 @@ void main() {
   });
 
   testWidgets(
-    'back and tab navigation confirm cancellation of a running check',
+    'back and tab navigation ask before leaving and keep the check running',
     (tester) async {
       final repo = _FakeRepository()..jobStatus = 'analyzing';
       final monitor = _FakeMonitor();
@@ -545,27 +684,34 @@ void main() {
 
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.text('Stop the analysis?'), findsOneWidget);
-      await tester.tap(find.text('Keep analyzing'));
+      expect(find.text('Leave this screen?'), findsOneWidget);
+      expect(
+        find.text(
+          "Your check will keep running in the background. We'll notify you when the result is ready.",
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Stay'));
       await tester.pumpAndSettle();
-      expect(repo.cancelledJobs, isEmpty);
       expect(find.byType(CheckProcessingScreen), findsOneWidget);
 
       router.go('/reports');
       await tester.pumpAndSettle();
-      expect(find.text('Stop the analysis?'), findsOneWidget);
-      await tester.tap(find.text('Stop analysis'));
+      expect(find.text('Leave this screen?'), findsOneWidget);
+      await tester.tap(find.text('Leave'));
       await tester.pumpAndSettle();
-      expect(repo.cancelledJobs, ['fixture-job']);
-      expect(monitor.acknowledged, 'fixture-job');
       expect(find.text('History'), findsOneWidget);
+      // Never stopped: it finishes in the background and the monitor notifies.
+      expect(repo.cancelledJobs, isEmpty);
+      expect(monitor.tracked, 'fixture-job');
+      expect(monitor.acknowledged, isNull);
     },
   );
 
   testWidgets(
-    'returning from the background prompts and a failed stop stays on the check',
+    'returning from the background resumes the check without asking',
     (tester) async {
-      final repo = _FakeRepository()..cancelFails = true;
+      final repo = _FakeRepository();
       final router = await _app(
         tester,
         repository: repo,
@@ -579,15 +725,9 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
-      expect(find.text('Stop the analysis?'), findsOneWidget);
-      await tester.tap(find.text('Stop analysis'));
-      await tester.pumpAndSettle();
-      expect(
-        find.text("Couldn't confirm the analysis stopped. Try again."),
-        findsOneWidget,
-      );
+      expect(find.text('Leave this screen?'), findsNothing);
       expect(find.byType(CheckProcessingScreen), findsOneWidget);
-      expect(repo.cancelledJobs, ['fixture-job']);
+      expect(repo.cancelledJobs, isEmpty);
     },
   );
 
@@ -625,7 +765,7 @@ void main() {
   });
 
   testWidgets(
-    'Android back can stop a check while the start request is pending',
+    'Android back while a check starts leaves it running in the background',
     (tester) async {
       final start = Completer<void>();
       final repo = _FakeRepository()..startGate = start.future;
@@ -652,15 +792,173 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pump(const Duration(milliseconds: 600));
       await tester.pump();
-      expect(find.text('Stop the analysis?'), findsOneWidget);
-      await tester.tap(find.text('Stop analysis'));
+      expect(find.text('Leave this screen?'), findsOneWidget);
+      await tester.tap(find.text('Leave'));
       start.complete();
       await tester.pumpAndSettle();
-      expect(repo.cancelledJobs, ['fixture-job']);
-      expect(monitor.tracked, isNull);
+      expect(repo.cancelledJobs, isEmpty);
+      expect(monitor.tracked, 'fixture-job');
       expect(find.text('Dashboard'), findsOneWidget);
     },
   );
+
+  group('interrupted uploads are not saved', () {
+    testWidgets('back asks, and Keep uploading saves the prescription', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      final repo = _FakeRepository()..uploadGate = gate;
+      final router = await _app(
+        tester,
+        repository: repo,
+        monitor: _FakeMonitor(),
+        brightness: Brightness.light,
+      );
+      router.push('/check/new');
+      await tester.pumpAndSettle();
+      await _startUpload(tester, 'treatment.pdf');
+
+      await tester.binding.handlePopRoute();
+      await _frames(tester, 2);
+      expect(find.text('Stop uploading?'), findsOneWidget);
+      expect(
+        find.text(
+          "This document is still being uploaded and checked. If you stop now, it won't be saved.",
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Keep uploading'));
+      await _frames(tester, 2);
+      expect(find.byType(NewCheckScreen), findsOneWidget);
+
+      gate.complete();
+      await _frames(tester, 8);
+      expect(repo.confirmed, ['rx-new']);
+      expect(repo.discarded, isEmpty);
+      expect(_row('Uploaded treatment'), findsOneWidget);
+    });
+
+    testWidgets('Stop & discard leaves and saves nothing', (tester) async {
+      final repo = _FakeRepository()..uploadGate = Completer<void>();
+      final router = await _app(
+        tester,
+        repository: repo,
+        monitor: _FakeMonitor(),
+        brightness: Brightness.dark,
+      );
+      router.push('/check/new');
+      await tester.pumpAndSettle();
+      await _startUpload(tester, 'treatment.pdf');
+
+      await tester.binding.handlePopRoute();
+      await _frames(tester, 2);
+      await tester.tap(find.text('Stop & discard'));
+      await _frames(tester, 4);
+      expect(find.text('Dashboard'), findsOneWidget);
+      expect(repo.discarded, ['rx-new']);
+      expect(repo.confirmed, isEmpty);
+    });
+
+    testWidgets('a route change mid-upload asks the same question', (
+      tester,
+    ) async {
+      final repo = _FakeRepository()..uploadGate = Completer<void>();
+      final router = await _app(
+        tester,
+        repository: repo,
+        monitor: _FakeMonitor(),
+        brightness: Brightness.light,
+      );
+      router.push('/check/new');
+      await tester.pumpAndSettle();
+      await _startUpload(tester, 'treatment.pdf');
+
+      router.go('/reports');
+      await _frames(tester, 2);
+      expect(find.text('Stop uploading?'), findsOneWidget);
+      await tester.tap(find.text('Stop & discard'));
+      await _frames(tester, 4);
+      expect(find.text('History'), findsOneWidget);
+      expect(repo.discarded, ['rx-new']);
+      expect(repo.confirmed, isEmpty);
+    });
+
+    testWidgets('a policy is saved only after its questions are answered', (
+      tester,
+    ) async {
+      final repo = _FakeRepository();
+      final router = await _app(
+        tester,
+        repository: repo,
+        monitor: _FakeMonitor(),
+        brightness: Brightness.light,
+      );
+      router.push('/check/new');
+      await tester.pumpAndSettle();
+      await tester.tap(_row('Example treatment'));
+      await tester.pumpAndSettle();
+      await tester.tap(_button('Continue'));
+      await tester.pumpAndSettle();
+      await _startUpload(tester, 'policy.pdf');
+      await _frames(tester, 6);
+      expect(find.text('Policy type'), findsWidgets);
+
+      // Closing the questions asks; answering again keeps the policy pending.
+      await tester.binding.handlePopRoute();
+      await _frames(tester, 2);
+      expect(find.text('Stop adding this policy?'), findsOneWidget);
+      expect(
+        find.text(
+          "A policy is saved only after you answer all its questions. If you stop now, it won't be saved.",
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Answer questions'));
+      await _frames(tester, 2);
+      expect(find.text('Policy type'), findsWidgets);
+      expect(repo.confirmed, isEmpty);
+
+      await tester.binding.handlePopRoute();
+      await _frames(tester, 2);
+      await tester.tap(find.text('Stop & discard'));
+      await _frames(tester, 4);
+      expect(repo.discarded, ['policy-new']);
+      expect(repo.confirmed, isEmpty);
+      expect(find.text('The policy was not saved.'), findsOneWidget);
+      expect(_row('Uploaded Health Plan'), findsNothing);
+      expect(find.byType(NewCheckScreen), findsOneWidget);
+    });
+
+    testWidgets('a policy whose document answers everything is saved', (
+      tester,
+    ) async {
+      final repo = _FakeRepository()
+        ..reading = PolicyContinuityReading(
+          isRenewal: false,
+          startDate: DateTime(2025, 4, 1),
+        );
+      final router = await _app(
+        tester,
+        repository: repo,
+        monitor: _FakeMonitor(),
+        brightness: Brightness.dark,
+      );
+      router.push('/check/new');
+      await tester.pumpAndSettle();
+      await tester.tap(_row('Example treatment'));
+      await tester.pumpAndSettle();
+      await tester.tap(_button('Continue'));
+      await tester.pumpAndSettle();
+      await _startUpload(tester, 'policy.pdf');
+      await _frames(tester, 6);
+
+      expect(find.text('Policy type'), findsNothing);
+      expect(repo.confirmed, ['policy-new']);
+      expect(repo.confirmedAnswers.single.isRenewal, isFalse);
+      expect(repo.confirmedAnswers.single.startDate, DateTime(2025, 4, 1));
+      expect(_row('Uploaded Health Plan'), findsOneWidget);
+    });
+  });
 
   for (final brightness in Brightness.values) {
     testWidgets('typed prescriptions save directly in ${brightness.name}', (

@@ -39,8 +39,15 @@ class _AnalysesReportsScreenState extends ConsumerState<AnalysesReportsScreen>
   Future<_ReportPage>? _filtered;
 
   bool _matches(CheckSummary check, AppCheckFilter filter) {
+    if (filter == AppCheckFilter.all) return true;
+    // A check that failed is listed only under Failed (and All), whatever its
+    // policies managed before it stopped.
+    final failed = check.statusKind == CheckStatusKind.failed;
+    if (filter == AppCheckFilter.failed || failed) {
+      return filter == AppCheckFilter.failed && failed;
+    }
     final kind = switch (filter) {
-      AppCheckFilter.all => null,
+      AppCheckFilter.all || AppCheckFilter.failed => null,
       AppCheckFilter.covered => CheckStatusKind.covered,
       AppCheckFilter.partial => CheckStatusKind.partial,
       AppCheckFilter.notCovered => CheckStatusKind.notCovered,
@@ -168,6 +175,10 @@ class _AnalysesReportsScreenState extends ConsumerState<AnalysesReportsScreen>
       useHomeBackgroundColor: Theme.of(context).brightness == Brightness.dark,
     );
   }
+
+  /// A check that failed is listed (with Try again) but has no result to open.
+  static bool _opens(CheckSummary check) =>
+      check.statusKind != CheckStatusKind.failed || check.issue != null;
 
   String _deletableId(AnalysisReportGroup group, CheckSummary check) =>
       check.statusKind == CheckStatusKind.checking ||
@@ -304,7 +315,9 @@ class _AnalysesReportsScreenState extends ConsumerState<AnalysesReportsScreen>
                           onTap:
                               selecting && _deletableId(group, check).isNotEmpty
                               ? () => toggleItem(check.id)
-                              : () => context.push(check.route, extra: group),
+                              : _opens(check)
+                              ? () => context.push(check.route, extra: group)
+                              : null,
                         ),
                     ],
                   ),

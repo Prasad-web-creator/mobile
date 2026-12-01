@@ -252,6 +252,10 @@
   "analysisTypedPrescriptionIssue": "Self-Entered Prescription Issue",
   "analysisUnexpectedError": "Something went wrong during the analysis.",
   "analysisUnreadable": "Couldn't read this document. Try a clearer photo.",
+  "analysisUnreadablePrescription": "Couldn't read this prescription. Please upload a clearer prescription.",
+  "analysisUnreadablePolicy": "Couldn't read this policy. Please upload a clearer policy document.",
+  "analysisInvalidPrescription": "Invalid prescription. Please check and upload a valid prescription.",
+  "analysisInvalidPolicy": "Invalid policy. Please check and upload a valid policy document.",
   "analysisUploadFile": "Upload file",
   "analysisUploadedPolicyIssue": "Uploaded Policy Issue",
   "analysisUploadedPrescriptionIssue": "Uploaded Prescription Issue",
@@ -1492,5 +1496,18 @@
       }
     }
   },
-  "processingPreparing": "Putting your results together…"
+  "processingPreparing": "Putting your results together…",
+  "uploadStopTitle": "Stop uploading?",
+  "uploadStopMessage": "This document is still being uploaded and checked. If you stop now, it won't be saved.",
+  "uploadKeepUploading": "Keep uploading",
+  "uploadStopAndDiscard": "Stop & discard",
+  "uploadStopped": "Upload stopped. The document was not saved.",
+  "policyDetailsStopTitle": "Stop adding this policy?",
+  "policyDetailsStopMessage": "A policy is saved only after you answer all its questions. If you stop now, it won't be saved.",
+  "policyDetailsKeepAnswering": "Answer questions",
+  "policyNotSaved": "The policy was not saved.",
+  "analysisLeaveTitle": "Leave this screen?",
+  "analysisLeaveMessage": "Your check will keep running in the background. We'll notify you when the result is ready.",
+  "analysisStay": "Stay",
+  "analysisLeave": "Leave"
 }

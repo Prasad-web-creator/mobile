@@ -357,7 +357,8 @@ class AppLocalizationsTa extends AppLocalizations {
   String get analysisInvalidDocument => 'செல்லுபடியாகாத ஆவணம்';
 
   @override
-  String get analysisInvalidPolicy => 'செல்லுபடியாகாத காப்பீட்டு ஆவணம்';
+  String get analysisInvalidPolicy =>
+      'தவறான பாலிசி. சரிபார்த்து சரியான பாலிசி ஆவணத்தைப் பதிவேற்றவும்.';
 
   @override
   String get analysisInvalidPolicyHint =>
@@ -368,7 +369,8 @@ class AppLocalizationsTa extends AppLocalizations {
       'பதிவேற்றிய காப்பீட்டு ஆவணத்தில் அடையாளம் காணக்கூடிய காப்பீட்டு விதிகள், உள்ளடங்கும் சிகிச்சைகள், நலன்களுக்கான விதிகள் அல்லது நிபந்தனைகள் இல்லை.';
 
   @override
-  String get analysisInvalidPrescription => 'செல்லுபடியாகாத மருத்துவச் சீட்டு';
+  String get analysisInvalidPrescription =>
+      'தவறான மருந்துச்சீட்டு. சரிபார்த்து சரியான மருந்துச்சீட்டைப் பதிவேற்றவும்.';
 
   @override
   String get analysisInvalidPrescriptionHint =>
@@ -849,6 +851,14 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get analysisUnreadable =>
       'ஆவணத்தைப் படிக்க முடியவில்லை. தெளிவான படத்துடன் முயலவும்.';
+
+  @override
+  String get analysisUnreadablePrescription =>
+      'இந்த மருந்துச்சீட்டைப் படிக்க முடியவில்லை. தெளிவான மருந்துச்சீட்டைப் பதிவேற்றவும்.';
+
+  @override
+  String get analysisUnreadablePolicy =>
+      'இந்தப் பாலிசியைப் படிக்க முடியவில்லை. தெளிவான பாலிசி ஆவணத்தைப் பதிவேற்றவும்.';
 
   @override
   String get analysisUploadFile => 'கோப்பைப் பதிவேற்றவும்';
@@ -2869,4 +2879,48 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get processingPreparing => 'உங்கள் முடிவுகளைத் தயாரிக்கிறோம்…';
+
+  @override
+  String get uploadStopTitle => 'பதிவேற்றத்தை நிறுத்தவா?';
+
+  @override
+  String get uploadStopMessage =>
+      'இந்த ஆவணம் இன்னும் பதிவேற்றப்பட்டுச் சரிபார்க்கப்படுகிறது. இப்போது நிறுத்தினால், அது சேமிக்கப்படாது.';
+
+  @override
+  String get uploadKeepUploading => 'பதிவேற்றத்தைத் தொடரவும்';
+
+  @override
+  String get uploadStopAndDiscard => 'நிறுத்தி நீக்கவும்';
+
+  @override
+  String get uploadStopped =>
+      'பதிவேற்றம் நிறுத்தப்பட்டது. ஆவணம் சேமிக்கப்படவில்லை.';
+
+  @override
+  String get policyDetailsStopTitle =>
+      'இந்தக் காப்பீட்டைச் சேர்ப்பதை நிறுத்தவா?';
+
+  @override
+  String get policyDetailsStopMessage =>
+      'எல்லாக் கேள்விகளுக்கும் பதிலளித்த பிறகே காப்பீடு சேமிக்கப்படும். இப்போது நிறுத்தினால், அது சேமிக்கப்படாது.';
+
+  @override
+  String get policyDetailsKeepAnswering => 'கேள்விகளுக்குப் பதிலளிக்கவும்';
+
+  @override
+  String get policyNotSaved => 'காப்பீடு சேமிக்கப்படவில்லை.';
+
+  @override
+  String get analysisLeaveTitle => 'இந்தத் திரையிலிருந்து வெளியேறவா?';
+
+  @override
+  String get analysisLeaveMessage =>
+      'உங்கள் சரிபார்ப்பு பின்னணியில் தொடர்ந்து நடக்கும். முடிவு தயாரானதும் உங்களுக்குத் தெரிவிப்போம்.';
+
+  @override
+  String get analysisStay => 'இங்கேயே இருக்கவும்';
+
+  @override
+  String get analysisLeave => 'வெளியேறவும்';
 }

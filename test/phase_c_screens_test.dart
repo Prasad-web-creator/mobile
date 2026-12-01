@@ -239,6 +239,58 @@ void main() {
     expect(find.text('Knee consultation'), findsNothing);
   });
 
+  testWidgets('a failed check shows only under Failed and All, reads Failed and does not open', (tester) async {
+    _phone(tester);
+    final failed = AnalysisReportGroup.fromJson({
+      'groupId': 'failed-check',
+      'groupType': 'multi',
+      'isDurableJob': true,
+      'policyCount': 2,
+      'status': 'failed',
+      'createdAt': '2026-11-27',
+      'prescription': {'diagnosis': 'Interrupted check'},
+      'policyReports': [
+        {'policyId': 'p1', 'policyName': 'Plan one', 'status': 'completed', 'overallStatus': 'Covered'},
+        {'policyId': 'p2', 'policyName': 'Plan two', 'status': 'failed'},
+      ],
+    });
+    await tester.pumpWidget(
+      _app(
+        Brightness.light,
+        ProviderScope(
+          overrides: [
+            analysisReportProvider.overrideWith(() => _Checks(_results([failed, ..._page.docs]))),
+          ],
+          child: const AnalysesReportsScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final row = find.ancestor(of: find.text('Interrupted check'), matching: find.byType(AppCheckRow));
+    expect(find.descendant(of: row, matching: find.text('Failed')), findsOneWidget);
+    for (final label in ['Needs info', 'Answer one question', 'Fully covered']) {
+      expect(find.descendant(of: row, matching: find.text(label)), findsNothing);
+    }
+    // Listed, but there is no result to open.
+    expect(tester.widget<AppCheckRow>(row).onTap, isNull);
+
+    final filters = find.byType(AppFilterChips);
+    final counts = tester.widget<AppFilterChips>(filters).counts;
+    expect(counts[AppCheckFilter.all], 3);
+    expect(counts[AppCheckFilter.failed], 1);
+    // Its covered policy doesn't put the failed check under Fully covered.
+    expect(counts[AppCheckFilter.covered], 1);
+
+    final scroll = find.descendant(of: filters, matching: find.byType(SingleChildScrollView));
+    await tester.drag(scroll, const Offset(-600, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: filters, matching: find.bySemanticsLabel('Failed').hitTestable()));
+    await tester.pumpAndSettle();
+    expect(find.text('Interrupted check'), findsOneWidget);
+    expect(find.text('Knee consultation'), findsNothing);
+    expect(find.text('Ear review'), findsNothing);
+  });
+
   testWidgets('prescription filters find typed records on later pages', (tester) async {
     _phone(tester);
     await tester.pumpWidget(

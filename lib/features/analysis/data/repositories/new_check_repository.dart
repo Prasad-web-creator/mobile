@@ -35,8 +35,14 @@ class DuplicateCheckPolicy implements Exception {
   const DuplicateCheckPolicy();
 }
 
+/// No text could be read from the file (blurred photo, blank page).
 class UnreadableCheckDocument implements Exception {
   const UnreadableCheckDocument();
+}
+
+/// The file was read, but it is not the expected document type.
+class InvalidCheckDocument implements Exception {
+  const InvalidCheckDocument();
 }
 
 class WrongDocumentTypeException implements Exception {
@@ -209,15 +215,19 @@ class NewCheckRepository {
     return null;
   }
 
+  /// Uploads and reads a prescription. The record stays pending (out of every
+  /// list) until [confirmPrescription]; cancelling [cancelToken] stops the upload and
+  /// deletes whatever was already saved.
   Future<Prescription> uploadTreatment({
     required String jobId,
     required String filename,
     required List<int> bytes,
     ValueChanged<double>? onUploadProgress,
+    CancelToken? cancelToken,
   }) async {
-    final record = await _uploadRecord(jobId, filename, bytes, 'prescription', onUploadProgress);
+    final record = await _uploadRecord(jobId, filename, bytes, 'prescription', onUploadProgress, cancelToken);
     try {
-      await _analysis.preparePrescription(jobId, record, CancelToken());
+      await _analysis.preparePrescription(jobId, record, cancelToken ?? CancelToken());
       final job = await readJob(jobId);
       final detected = _detectedTypeFromValidity(job['documentValidity']);
       if (detected == 'policy') {
@@ -243,6 +253,10 @@ class NewCheckRepository {
     } on WrongDocumentTypeException {
       rethrow;
     } catch (_) {
+      if (cancelToken?.isCancelled ?? false) {
+        await _discard('/prescriptions/$record');
+        rethrow;
+      }
       // A polling timeout does not mean the queued worker stopped. Keep its
       // input while it owns the document so the server can finish the read.
       try {
@@ -260,6 +274,7 @@ class NewCheckRepository {
         if (job['status'] != 'cancelled' &&
             (job['prescriptionValid'] == false || const {'failed', 'expired'}.contains(job['status']))) {
           await _discard('/prescriptions/$record');
+          if (job['prescriptionReadable'] == true) throw const InvalidCheckDocument();
           throw const UnreadableCheckDocument();
         }
         if (job['prescriptionValid'] == true) {
@@ -279,6 +294,8 @@ class NewCheckRepository {
         rethrow;
       } on UnreadableCheckDocument {
         rethrow;
+      } on InvalidCheckDocument {
+        rethrow;
       } catch (_) {
         // Preserve the original error if the connection is unavailable.
       }
@@ -286,10 +303,17 @@ class NewCheckRepository {
     }
   }
 
-  /// Stores the new / renewed answers on the policy record, as the upload
-  /// screen did, so the analysis can count waiting periods from them.
-  Future<void> saveContinuity(String policyId, PolicyContinuityAnswers answers) =>
-      _dio.put<dynamic>('/policies/$policyId', data: answers.toUpdateJson());
+  /// Saves an uploaded policy for good: stores its new / renewed [answers] (as
+  /// the upload screen did, so the analysis can count waiting periods from
+  /// them) and takes it out of the pending state, so it appears in lists.
+  Future<void> confirmPolicy(String policyId, PolicyContinuityAnswers answers) => _dio.put<dynamic>(
+    '/policies/$policyId',
+    data: {if (answers.hasAnswers) ...answers.toUpdateJson(), 'uploadPending': false},
+  );
+
+  /// Saves an uploaded prescription for good once it has been read as valid.
+  Future<void> confirmPrescription(String prescriptionId) =>
+      _dio.put<dynamic>('/prescriptions/$prescriptionId', data: {'uploadPending': false});
 
   /// [onReading] gets what the document states about new / renewed, first
   /// start and breaks, so only the rest is asked.
@@ -300,12 +324,14 @@ class NewCheckRepository {
     bool throwOnDuplicate = false,
     ValueChanged<double>? onUploadProgress,
     ValueChanged<PolicyContinuityReading>? onReading,
+    CancelToken? cancelToken,
   }) async {
-    final record = await _uploadRecord(jobId, filename, bytes, 'policy', onUploadProgress);
+    final record = await _uploadRecord(jobId, filename, bytes, 'policy', onUploadProgress, cancelToken);
     try {
       final response = await _dio.post<Map<String, dynamic>>(
         '/policies/$record/extract-details',
         options: _jobOptions(jobId, timeout: const Duration(minutes: 4)),
+        cancelToken: cancelToken,
       );
       onReading?.call(PolicyContinuityReading.fromExtractDetails(response.data));
       final detected = _detectedTypeFromValidity(response.data?['documentValidity']);
@@ -326,6 +352,8 @@ class NewCheckRepository {
             bytes: bytes,
           );
         }
+        // false: read, but not a policy. null: no text could be read.
+        if (response.data?['isPolicy'] == false) throw const InvalidCheckDocument();
         throw const UnreadableCheckDocument();
       }
       final policy = await _policies.getPolicy(record);
@@ -354,11 +382,13 @@ class NewCheckRepository {
     List<int> bytes,
     String type, [
     ValueChanged<double>? onUploadProgress,
+    CancelToken? cancelToken,
   ]) async {
     final agreement = await DeviceAppInfo.buildAgreementData();
     final response = await _dio.post<Map<String, dynamic>>(
       '/upload',
       options: _jobOptions(jobId),
+      cancelToken: cancelToken,
       data: FormData.fromMap({'file': MultipartFile.fromBytes(bytes, filename: name), 'documentType': type}),
       onSendProgress: onUploadProgress == null
           ? null
@@ -380,7 +410,11 @@ class NewCheckRepository {
           'originalFileName': name,
           'fileSize': bytes.length,
           'agreement': agreement,
+          // Kept out of every list until the upload is confirmed; the server
+          // removes it if the app never confirms (closed, offline, stopped).
+          'uploadPending': true,
         },
+        cancelToken: cancelToken,
       );
       final recordId = (record.data?['_id'] ?? record.data?['id'])?.toString();
       if (recordId == null || recordId.isEmpty) {

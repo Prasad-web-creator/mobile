@@ -12,7 +12,8 @@ enum AppCheckFilter {
   covered('Fully covered'),
   partial('Partially covered'),
   notCovered('Not covered'),
-  verification('Needs verification');
+  verification('Needs verification'),
+  failed('Failed');
 
   const AppCheckFilter(this.label);
   final String label;
@@ -41,9 +42,11 @@ class AppFilterChips extends StatelessWidget {
     key: const PageStorageKey('coverage-filter-offset'),
     options: {
       for (final filter in AppCheckFilter.values)
-        filter: filter == AppCheckFilter.all
-            ? context.l10n.sharedAll
-            : localizedCheckStatus(context.l10n, filter.label),
+        filter: switch (filter) {
+          AppCheckFilter.all => context.l10n.sharedAll,
+          AppCheckFilter.failed => context.l10n.analysisStatusFailed,
+          _ => localizedCheckStatus(context.l10n, filter.label),
+        },
     },
     counts: counts,
     selected: selected,

@@ -344,7 +344,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get analysisInvalidDocument => 'Invalid Document';
 
   @override
-  String get analysisInvalidPolicy => 'Invalid policy';
+  String get analysisInvalidPolicy =>
+      'Invalid policy. Please check and upload a valid policy document.';
 
   @override
   String get analysisInvalidPolicyHint =>
@@ -355,7 +356,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'The uploaded policy document contains no recognizable insurance policy clauses, covered treatments, benefit rules, or insurance terms.';
 
   @override
-  String get analysisInvalidPrescription => 'Invalid Prescription';
+  String get analysisInvalidPrescription =>
+      'Invalid prescription. Please check and upload a valid prescription.';
 
   @override
   String get analysisInvalidPrescriptionHint =>
@@ -817,6 +819,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get analysisUnreadable =>
       'Couldn\'t read this document. Try a clearer photo.';
+
+  @override
+  String get analysisUnreadablePrescription =>
+      'Couldn\'t read this prescription. Please upload a clearer prescription.';
+
+  @override
+  String get analysisUnreadablePolicy =>
+      'Couldn\'t read this policy. Please upload a clearer policy document.';
 
   @override
   String get analysisUploadFile => 'Upload file';
@@ -2867,4 +2877,46 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get processingPreparing => 'Putting your results together…';
+
+  @override
+  String get uploadStopTitle => 'Stop uploading?';
+
+  @override
+  String get uploadStopMessage =>
+      'This document is still being uploaded and checked. If you stop now, it won\'t be saved.';
+
+  @override
+  String get uploadKeepUploading => 'Keep uploading';
+
+  @override
+  String get uploadStopAndDiscard => 'Stop & discard';
+
+  @override
+  String get uploadStopped => 'Upload stopped. The document was not saved.';
+
+  @override
+  String get policyDetailsStopTitle => 'Stop adding this policy?';
+
+  @override
+  String get policyDetailsStopMessage =>
+      'A policy is saved only after you answer all its questions. If you stop now, it won\'t be saved.';
+
+  @override
+  String get policyDetailsKeepAnswering => 'Answer questions';
+
+  @override
+  String get policyNotSaved => 'The policy was not saved.';
+
+  @override
+  String get analysisLeaveTitle => 'Leave this screen?';
+
+  @override
+  String get analysisLeaveMessage =>
+      'Your check will keep running in the background. We\'ll notify you when the result is ready.';
+
+  @override
+  String get analysisStay => 'Stay';
+
+  @override
+  String get analysisLeave => 'Leave';
 }

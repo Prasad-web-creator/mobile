@@ -18,8 +18,6 @@ import 'package:claimsupport/features/analysis/data/repositories/new_check_repos
 import 'package:claimsupport/features/analysis/presentation/widgets/analysis_exit_guard.dart';
 import 'package:claimsupport/features/analysis/presentation/widgets/check_questions_sheet.dart';
 import 'package:claimsupport/features/checks/presentation/check_completion_monitor.dart';
-import 'package:claimsupport/features/dashboard/presentation/controllers/dashboard_controller.dart';
-import 'package:claimsupport/features/home/presentation/controllers/home_checks_provider.dart';
 
 const _finished = {'completed', 'partial', 'manual_review_required'};
 const _stopped = {'failed', 'cancelled', 'expired', 'created'};
@@ -57,9 +55,7 @@ class _CheckProcessingScreenState extends ConsumerState<CheckProcessingScreen>
   bool _answerFailed = false;
   bool _foreground = true;
   bool _tracking = false;
-  bool _backgroundedDuringCheck = false;
-  bool _cancelling = false;
-  bool _cancelFailed = false;
+  bool _leaving = false;
   int _readGeneration = 0;
 
   bool get _canLeave =>
@@ -75,7 +71,6 @@ class _CheckProcessingScreenState extends ConsumerState<CheckProcessingScreen>
       AppLifecycleState.paused,
       AppLifecycleState.detached,
     }.contains(binding.lifecycleState);
-    _backgroundedDuringCheck = !_foreground;
     final id = widget.jobId;
     _removeExitGuard = registerAnalysisExitGuard(ref, id, _confirmExit);
     final monitor = ref.read(checkCompletionMonitorProvider.notifier);
@@ -103,16 +98,9 @@ class _CheckProcessingScreenState extends ConsumerState<CheckProcessingScreen>
     if (visible == _foreground) return;
     _foreground = visible;
     if (visible) {
-      if (_backgroundedDuringCheck && !_canLeave) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted && _foreground) unawaited(_confirmExit());
-        });
-      } else {
-        unawaited(_read());
-      }
-      _backgroundedDuringCheck = false;
+      // The check kept running on the server while the app was away.
+      unawaited(_read());
     } else {
-      _backgroundedDuringCheck = !_canLeave;
       _readGeneration++;
       _pollTimer?.cancel();
     }
@@ -128,43 +116,26 @@ class _CheckProcessingScreenState extends ConsumerState<CheckProcessingScreen>
   }
 
   Future<bool> _confirmExit() {
-    if (_canLeave) return Future.value(true);
-    return _exitRequest ??= _askToStop().then((stopped) {
+    if (_canLeave || _leaving) return Future.value(true);
+    return _exitRequest ??= _askToLeave().then((leave) {
       _exitRequest = null;
-      if (mounted && !stopped) unawaited(_read());
-      return stopped;
+      if (mounted && !leave) unawaited(_read());
+      return leave;
     });
   }
 
-  Future<bool> _askToStop() async {
+  /// Leaving keeps the check running on the server; the completion monitor
+  /// notifies the person when it finishes or needs an answer.
+  Future<bool> _askToLeave() async {
     _pollTimer?.cancel();
     _readGeneration++;
-    if (!await confirmStoppingAnalysis(context) || !mounted) return false;
-    setState(() {
-      _cancelling = true;
-      _cancelFailed = false;
-    });
-    try {
-      await ref.read(newCheckRepositoryProvider).cancelJob(widget.jobId);
-      if (!mounted) return true;
-      setState(() {
-        _status = 'cancelled';
-        _question = null;
-        _disconnected = false;
-        _answerFailed = false;
-      });
-      ref
-          .read(checkCompletionMonitorProvider.notifier)
-          .acknowledge(widget.jobId);
-      ref.invalidate(homeChecksProvider);
-      ref.invalidate(dashboardStatsProvider);
-      return true;
-    } catch (_) {
-      if (mounted) setState(() => _cancelFailed = true);
-      return false;
-    } finally {
-      if (mounted) setState(() => _cancelling = false);
-    }
+    final monitor = ref.read(checkCompletionMonitorProvider.notifier);
+    if (!await confirmLeavingAnalysis(context)) return false;
+    monitor.track(widget.jobId);
+    _tracking = true;
+    // Asked once: the rest of this exit goes through without asking.
+    _leaving = true;
+    return true;
   }
 
   Future<void> _read() async {
@@ -273,7 +244,6 @@ class _CheckProcessingScreenState extends ConsumerState<CheckProcessingScreen>
     final awaitingInput = status == 'waiting_for_user';
     final question = _question;
     final title = switch (status) {
-      _ when _cancelling => context.l10n.analysisStopping,
       'cancelling' => context.l10n.analysisStopping,
       'waiting_for_user' => context.l10n.analysisNeedMoreInformation,
       'failed' => context.l10n.analysisCouldNotFinish,
@@ -295,7 +265,7 @@ class _CheckProcessingScreenState extends ConsumerState<CheckProcessingScreen>
       bottomAction: AppButton(
         label: context.l10n.analysisGoHome,
         style: AppButtonStyle.tertiary,
-        onPressed: _cancelling ? null : () => _leave(goHome: true),
+        onPressed: () => _leave(goHome: true),
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
@@ -329,10 +299,7 @@ class _CheckProcessingScreenState extends ConsumerState<CheckProcessingScreen>
                       ),
                     ),
                   ),
-                  if (!stopped &&
-                      !awaitingInput &&
-                      !_disconnected &&
-                      !_cancelling)
+                  if (!stopped && !awaitingInput && !_disconnected)
                     Center(
                       child: SizedBox(
                         width: 200,
@@ -366,18 +333,12 @@ class _CheckProcessingScreenState extends ConsumerState<CheckProcessingScreen>
                       kind: AppInlineBannerKind.error,
                       message: context.l10n.analysisSaveAnswerFailed,
                     ),
-                  if (_cancelFailed)
-                    AppInlineBanner(
-                      kind: AppInlineBannerKind.error,
-                      message: context.l10n.analysisStopFailed,
-                      onRetry: () => unawaited(_confirmExit()),
-                    ),
                   if (stopped)
                     AppButton(
                       label: context.l10n.analysisStartNewCheck,
                       onPressed: () => context.pushReplacement('/check/new'),
                     )
-                  else if (!_cancelling && awaitingInput)
+                  else if (awaitingInput)
                     if (question != null)
                       AppButton(
                         label: context.l10n.analysisAnswerQuestion,
