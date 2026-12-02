@@ -53,6 +53,9 @@ final _treatmentFile = FutureProvider.autoDispose.family(
 
 const _shareChannel = MethodChannel('policy_pal/share');
 
+/// The share button is hidden for now. Set to true to show it again.
+const _shareEnabled = false;
+
 class CheckDetailsScreen extends ConsumerStatefulWidget {
   const CheckDetailsScreen({
     super.key,
@@ -145,7 +148,7 @@ class _CheckDetailsScreenState extends ConsumerState<CheckDetailsScreen> {
       titleStyle: AppTextStyles.title.copyWith(color: context.colors.textPrimary),
       titleMaxLines: 3,
       onBack: () => context.canPop() ? context.pop() : context.go('/reports'),
-      action: summary == null
+      action: summary == null || !_shareEnabled
           ? null
           : AppIconButton(
               icon: AppIcons.share,

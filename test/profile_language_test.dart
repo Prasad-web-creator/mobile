@@ -21,7 +21,23 @@ void main() {
     await prefs.reload();
   });
 
-  test('uses the device preference until the account preference loads', () async {
+  // Language selection is hidden for now (LocaleNotifier.selectionEnabled); these
+  // tests cover the picker and run again once it is switched back on.
+  const pickerHidden = LocaleNotifier.selectionEnabled ? false : 'Language selection is hidden for now';
+
+  test('the app stays in English while language selection is hidden', () async {
+    if (LocaleNotifier.selectionEnabled) return;
+    final prefs = await SharedPrefs.getAsync();
+    await prefs.setString(LocaleNotifier.preferenceKey, 'ta');
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    expect(container.read(localeProvider), const Locale('en'));
+
+    await container.read(localeProvider.notifier).restoreFromProfile('ta');
+    expect(container.read(localeProvider), const Locale('en'));
+  });
+
+  test('uses the device preference until the account preference loads', skip: pickerHidden, () async {
     final prefs = await SharedPrefs.getAsync();
     await prefs.setString(LocaleNotifier.preferenceKey, 'ta');
     final container = ProviderContainer();
@@ -33,7 +49,7 @@ void main() {
     expect(prefs.getString(LocaleNotifier.preferenceKey), 'en');
   });
 
-  test('updates immediately and restores the previous language after a save failure', () async {
+  test('updates immediately and restores the previous language after a save failure', skip: pickerHidden, () async {
     final container = ProviderContainer();
     addTearDown(container.dispose);
     final remote = Completer<void>();
@@ -47,7 +63,7 @@ void main() {
     expect((await SharedPrefs.getAsync()).getString(LocaleNotifier.preferenceKey), isNull);
   });
 
-  testWidgets('profile changes the app locale and saves the selected language', (tester) async {
+  testWidgets('profile changes the app locale and saves the selected language', skip: pickerHidden != false, (tester) async {
     final account = _Account();
     await tester.pumpWidget(
       ProviderScope(

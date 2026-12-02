@@ -4481,7 +4481,7 @@ abstract class AppLocalizations {
   /// No description provided for @checkPoliciesChecked.
   ///
   /// In en, this message translates to:
-  /// **'{done} of {total} policies checked'**
+  /// **'{done, plural, =0{0 of {total} policies checking} other{{done} of {total} policies checked}}'**
   String checkPoliciesChecked(int done, int total);
 
   /// No description provided for @questionsTitleOne.

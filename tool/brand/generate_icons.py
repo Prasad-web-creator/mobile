@@ -175,20 +175,26 @@ def main():
         dfolder.mkdir(exist_ok=True)
         resize(rounded, round(96 * d)).save(dfolder / "splash_logo.png")
 
-    splash_icons(square)
+    splash_icons(rounded)
     print("Generated in-app logo, iOS icons, Android icons/splash logo and", OUT.relative_to(ROOT))
 
 
 SPLASH_DP = 288  # Android 12+ splash icon canvas (a 192dp circle of it is visible)
+SPLASH_TILE_DP = 144  # rounded tile; its rounded corners stay inside the 192dp visible circle
 
 
-def splash_icons(square):
-    """Android 12+ splash icon, drawn from the vector master at full size per density.
+def splash_icons(rounded):
+    """Android 12+ splash icon: the rounded tile centred on a transparent 288dp canvas.
 
-    The splash draws its icon at 288dp; pointing it at the launcher icon (432px at
-    most) stretched it about 2x and looked soft. Same framing as the adaptive icon:
-    its 108dp canvas maps onto the 288dp one."""
-    big = adaptive_foreground(square, round(SPLASH_DP * 4))
+    The system clips the icon to an OEM-chosen mask (circle on Pixel, plain square on
+    some devices). A full-bleed blue icon therefore showed square corners on those
+    devices; drawing the tile's own rounded corners on transparency makes the shape the
+    same everywhere, whatever the mask."""
+    canvas_px = round(SPLASH_DP * 4)
+    tile_px = round(SPLASH_TILE_DP * 4)
+    big = Image.new("RGBA", (canvas_px, canvas_px), (0, 0, 0, 0))
+    offset = (canvas_px - tile_px) // 2
+    big.alpha_composite(resize(rounded.convert("RGBA"), tile_px), (offset, offset))
     for name, d in DENSITIES.items():
         folder = RES / f"drawable-{name}"
         folder.mkdir(exist_ok=True)

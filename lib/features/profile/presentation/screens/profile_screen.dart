@@ -131,12 +131,13 @@ class ProfileScreen extends ConsumerWidget {
                             detail: _appearanceLabel(context, mode),
                             onTap: () => _appearance(context),
                           ),
-                          _ProfileRow(
-                            icon: Icons.language,
-                            label: context.l10n.accountLanguage,
-                            detail: _languageLabel(context, language),
-                            onTap: user == null ? null : () => _chooseLanguage(context, ref),
-                          ),
+                          if (LocaleNotifier.selectionEnabled)
+                            _ProfileRow(
+                              icon: Icons.language,
+                              label: context.l10n.accountLanguage,
+                              detail: _languageLabel(context, language),
+                              onTap: user == null ? null : () => _chooseLanguage(context, ref),
+                            ),
                           const _NotificationRow(),
                         ],
                       ),
@@ -360,10 +361,7 @@ class _Identity extends StatelessWidget {
           height: 72,
           alignment: Alignment.center,
           decoration: BoxDecoration(color: c.surfaceSelected, shape: BoxShape.circle),
-          child: Text(
-            initials.isEmpty ? '?' : initials,
-            style: AppTextStyles.title.copyWith(color: c.iconActive),
-          ),
+          child: Text(initials.isEmpty ? '?' : initials, style: AppTextStyles.title.copyWith(color: c.iconActive)),
         ),
         Expanded(
           child: Column(
@@ -513,8 +511,7 @@ class _AppearanceRow extends StatelessWidget {
                   spacing: DsSpace.s4,
                   children: [
                     Text(label, style: AppTextStyles.subheadRegular.copyWith(color: c.textPrimary)),
-                    if (hint != null)
-                      Text(hint!, style: AppTextStyles.captionRegular.copyWith(color: c.textSecondary)),
+                    if (hint != null) Text(hint!, style: AppTextStyles.captionRegular.copyWith(color: c.textSecondary)),
                   ],
                 ),
               ),

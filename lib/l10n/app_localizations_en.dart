@@ -2564,7 +2564,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String checkPoliciesChecked(int done, int total) {
-    return '$done of $total policies checked';
+    String _temp0 = intl.Intl.pluralLogic(
+      done,
+      locale: localeName,
+      other: '$done of $total policies checked',
+      zero: '0 of $total policies checking',
+    );
+    return '$_temp0';
   }
 
   @override

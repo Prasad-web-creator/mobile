@@ -730,7 +730,7 @@
   "continuityBreaks": "காப்பீட்டு இடைவெளிகள்",
   "continuityMismatches": "பொருந்தாதவை",
   "continuityMissing": "இல்லாத விவரங்கள்",
-  "checkPoliciesChecked": "{total} பாலிசிகளில் {done} சரிபார்க்கப்பட்டது",
+  "checkPoliciesChecked": "{done, plural, =0{{total} பாலிசிகள் சரிபார்க்கப்படுகின்றன} other{{total} பாலிசிகளில் {done} சரிபார்க்கப்பட்டது}}",
   "questionsTitleOne": "ஒரு சிறிய கேள்வி",
   "questionsTitleMany": "சில சிறிய கேள்விகள்",
   "questionsFor": "{policy} பாலிசிக்கு",

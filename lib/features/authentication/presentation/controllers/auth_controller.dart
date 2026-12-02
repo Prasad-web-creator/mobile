@@ -18,7 +18,16 @@ class AuthNotifier extends AsyncNotifier<User?> {
     final activeRef = ref;
     final locale = ref.read(localeProvider.notifier);
     final requestedAtRevision = locale.revision;
-    final user = await repository.getMe();
+    var user = await repository.getMe();
+    // While the app is English-only, move accounts that chose Tamil earlier back to
+    // English so the backend writes their reports in English too.
+    if (!LocaleNotifier.selectionEnabled && user.preferredLanguage != null && user.preferredLanguage != 'en') {
+      try {
+        user = await repository.updateLanguage('en');
+      } catch (_) {
+        // Best effort: the app itself still shows English.
+      }
+    }
     if (activeRef.mounted) {
       await locale.restoreFromProfile(user.preferredLanguage, requestedAtRevision: requestedAtRevision);
     }

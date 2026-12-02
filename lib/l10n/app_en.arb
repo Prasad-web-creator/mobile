@@ -1331,7 +1331,7 @@
   "continuityBreaks": "Breaks in cover",
   "continuityMismatches": "What doesn't match",
   "continuityMissing": "Missing details",
-  "checkPoliciesChecked": "{done} of {total} policies checked",
+  "checkPoliciesChecked": "{done, plural, =0{0 of {total} policies checking} other{{done} of {total} policies checked}}",
   "@checkPoliciesChecked": {
     "placeholders": {
       "done": {

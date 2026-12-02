@@ -6,15 +6,22 @@ final localeProvider = NotifierProvider<LocaleNotifier, Locale>(LocaleNotifier.n
 
 class LocaleNotifier extends Notifier<Locale> {
   static const preferenceKey = 'preferred_language';
+
+  /// Language selection is hidden for now and the app runs in English only. Set to
+  /// true to bring back the Language row in the profile and the saved choice.
+  static const selectionEnabled = false;
   bool _saving = false;
   int _revision = 0;
 
   int get revision => _revision;
 
   @override
-  Locale build() => Locale(SharedPrefs.maybeInstance?.getString(preferenceKey) == 'ta' ? 'ta' : 'en');
+  Locale build() => !selectionEnabled
+      ? const Locale('en')
+      : Locale(SharedPrefs.maybeInstance?.getString(preferenceKey) == 'ta' ? 'ta' : 'en');
 
   Future<void> restoreFromProfile(String? language, {int? requestedAtRevision}) async {
+    if (!selectionEnabled) return;
     if (_saving || (requestedAtRevision != null && requestedAtRevision != _revision)) return;
     if (language != 'en' && language != 'ta') return;
     if (state.languageCode == language) return;

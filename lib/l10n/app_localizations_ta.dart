@@ -2562,7 +2562,13 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String checkPoliciesChecked(int done, int total) {
-    return '$total பாலிசிகளில் $done சரிபார்க்கப்பட்டது';
+    String _temp0 = intl.Intl.pluralLogic(
+      done,
+      locale: localeName,
+      other: '$total பாலிசிகளில் $done சரிபார்க்கப்பட்டது',
+      zero: '$total பாலிசிகள் சரிபார்க்கப்படுகின்றன',
+    );
+    return '$_temp0';
   }
 
   @override
