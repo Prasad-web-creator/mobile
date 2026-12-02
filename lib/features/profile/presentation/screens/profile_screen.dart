@@ -6,7 +6,6 @@ import 'package:claimsupport/core/design/design.dart';
 import 'package:claimsupport/core/design/widgets/app_options.dart';
 import 'package:claimsupport/core/design/widgets/app_toast.dart';
 import 'package:claimsupport/core/design/widgets/app_buttons.dart';
-import 'package:claimsupport/core/design/widgets/app_design_surface.dart';
 import 'package:claimsupport/core/design/widgets/app_pressable.dart';
 import 'package:claimsupport/core/design/widgets/app_sections.dart';
 import 'package:claimsupport/core/design/widgets/app_sheet_content.dart';
@@ -306,58 +305,11 @@ class ProfileScreen extends ConsumerWidget {
   }
 
   Future<void> _logout(BuildContext context, WidgetRef ref) async {
-    final approved = await showDialog<bool>(
-      context: context,
-      builder: (context) => AppDesignSurface(
-        child: Builder(
-          builder: (context) {
-            final c = context.colors;
-            return Dialog(
-              backgroundColor: c.surfaceCardRaised,
-              insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: DsSpace.s24),
-              shape: DsShape.shape(28),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 360),
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(DsSpace.s20),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        context.l10n.accountLogoutQuestion,
-                        style: AppTextStyles.headline.copyWith(color: c.textPrimary),
-                      ),
-                      const SizedBox(height: DsSpace.s8),
-                      Text(
-                        context.l10n.accountLogoutDescription,
-                        style: AppTextStyles.label.copyWith(color: c.textSecondary),
-                      ),
-                      const SizedBox(height: DsSpace.s20),
-                      AppButton(
-                        label: context.l10n.accountLogout,
-                        style: AppButtonStyle.secondary,
-                        onPressed: () => Navigator.of(context).pop(true),
-                      ),
-                      const SizedBox(height: DsSpace.s6),
-                      TextButton(
-                        onPressed: () => Navigator.of(context).pop(false),
-                        child: Text(
-                          context.l10n.accountCancel,
-                          style: AppTextStyles.label.copyWith(
-                            color: c.textPrimary,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
-      ),
+    final approved = await showAppConfirmation(
+      context,
+      title: context.l10n.accountLogoutQuestion,
+      message: context.l10n.accountLogoutDescription,
+      confirmLabel: context.l10n.accountLogout,
     );
     if (approved != true || !context.mounted) return;
 

@@ -180,7 +180,7 @@ void main() {
       expect(find.text('Cancel'), findsOneWidget);
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
-      expect(find.byType(Dialog), findsNothing);
+      expect(find.byType(AppSheet), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
@@ -468,7 +468,7 @@ void main() {
 
         await tester.tap(find.text('Delete 12 $plural'));
         await tester.pumpAndSettle();
-        await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Delete')));
+        await tester.tap(find.descendant(of: find.byType(AppSheet), matching: find.text('Delete')));
         await tester.pumpAndSettle();
         expect(removed.toSet(), {for (var i = 1; i <= 12; i++) '$i'});
         expect(find.text(lastTitle), findsNothing);

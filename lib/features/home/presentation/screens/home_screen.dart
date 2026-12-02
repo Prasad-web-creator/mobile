@@ -22,6 +22,7 @@ import 'package:claimsupport/core/widgets/app_widgets.dart'
     show friendlyErrorMessage;
 import 'package:claimsupport/features/authentication/presentation/controllers/auth_controller.dart';
 import 'package:claimsupport/features/dashboard/presentation/controllers/dashboard_controller.dart';
+import 'package:claimsupport/features/dashboard/presentation/widgets/home_banner_ad.dart';
 import 'package:claimsupport/features/home/data/check_summary.dart';
 import 'package:claimsupport/features/home/presentation/controllers/home_checks_provider.dart';
 import 'package:claimsupport/features/home/presentation/widgets/check_stack.dart';
@@ -183,6 +184,8 @@ class HomeScreen extends ConsumerWidget {
           docs,
         ],
         if (banner != null) ...[const SizedBox(height: DsSpace.s12), banner],
+        // A sponsored strip at the very bottom, below everything that's yours.
+        const HomeBannerAd(),
       ],
     );
 

@@ -340,7 +340,6 @@ const _policies = [
     label: 'Prakriti Family Health Secure',
     kind: CheckStatusKind.covered,
     statusLabel: 'Fully covered',
-    best: true,
   ),
   AppPolicyOption(label: 'Navyug', kind: CheckStatusKind.partial, statusLabel: 'Partially covered'),
   AppPolicyOption(label: 'Star Health', kind: CheckStatusKind.notCovered, statusLabel: 'Not covered'),

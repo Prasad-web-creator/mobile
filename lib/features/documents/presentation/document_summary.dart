@@ -60,11 +60,25 @@ class DocumentSummary {
     final cover = amount != null && amount.isFinite && amount > 0
         ? localizedIndianNumber(l10n).format(amount)
         : null;
+    // The end of the policy number tells apart two policies of the same plan
+    // (a renewal, or a family's separate policies); the sum insured shows
+    // when there is no number.
+    final number = record.policyNumber.trim();
+    final numberTail = number.isEmpty || const {'unknown', 'na', 'n/a', 'null', 'none'}.contains(number.toLowerCase())
+        ? null
+        : number.length > 6
+        ? '…${number.substring(number.length - 6)}'
+        : number;
     final meta = expired && end != null
         ? l10n.sharedEnded(formatLocalizedDate(l10n, end))
         : [
             if (insurer != null && insurer != title) insurer,
-            if (cover != null) l10n.sharedCoverageAmount(cover) else if (end != null) _relativeDate(l10n, end, today),
+            if (numberTail != null)
+              l10n.docPolicyNumberShort(numberTail)
+            else if (cover != null)
+              l10n.sharedCoverageAmount(cover)
+            else if (end != null)
+              _relativeDate(l10n, end, today),
           ].join(' · ');
     return DocumentSummary._(DocumentCardType.policy, title, meta, _state(record.processingStatus, expired: expired));
   }

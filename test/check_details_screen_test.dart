@@ -378,7 +378,8 @@ void main() {
         findsOneWidget,
       );
       expect(find.bySemanticsLabel('Share'), findsNothing);
-      expect(find.text('Best'), findsOneWidget);
+      // The best policy is no longer badged.
+      expect(find.text('Best'), findsNothing);
       final continuity = find.byType(PolicyContinuityCard);
       expect(continuity, findsOneWidget);
       expect(

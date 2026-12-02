@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'package:claimsupport/core/design/design.dart';
 import 'package:claimsupport/core/design/widgets/app_buttons.dart';
+import 'package:claimsupport/core/design/widgets/app_shells.dart';
 
 class AppSheetList extends StatelessWidget {
   const AppSheetList({super.key, required this.rows});
@@ -90,6 +91,9 @@ class AppSheetFieldList extends StatelessWidget {
   }
 }
 
+/// A yes/no question in a bottom sheet: the message, the action (red when it
+/// discards something), then the way back. Every confirmation in the app uses
+/// this, through [showAppConfirmation].
 class AppSheetConfirmation extends StatelessWidget {
   const AppSheetConfirmation({
     super.key,
@@ -97,12 +101,20 @@ class AppSheetConfirmation extends StatelessWidget {
     required this.actionLabel,
     required this.onConfirm,
     required this.onCancel,
+    this.cancelLabel,
+    this.destructive = false,
   });
 
   final String message;
   final String actionLabel;
   final VoidCallback onConfirm;
   final VoidCallback onCancel;
+
+  /// Defaults to "Cancel".
+  final String? cancelLabel;
+
+  /// The action discards or deletes something: shown in red.
+  final bool destructive;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -111,8 +123,41 @@ class AppSheetConfirmation extends StatelessWidget {
     spacing: DsSpace.s8,
     children: [
       Text(message, style: AppTextStyles.bodyStrong.copyWith(color: context.colors.textPrimary)),
-      AppButton(label: actionLabel, onPressed: onConfirm),
-      AppButton(label: context.l10n.sharedCancel, style: AppButtonStyle.secondary, onPressed: onCancel),
+      const SizedBox(height: DsSpace.s4),
+      AppButton(
+        label: actionLabel,
+        style: destructive ? AppButtonStyle.danger : AppButtonStyle.primary,
+        onPressed: onConfirm,
+      ),
+      AppButton(
+        label: cancelLabel ?? context.l10n.sharedCancel,
+        style: AppButtonStyle.tertiary,
+        onPressed: onCancel,
+      ),
     ],
   );
 }
+
+/// Asks a yes/no question in the app's confirmation sheet. True when the
+/// person chooses [confirmLabel]; false when they cancel or close the sheet.
+Future<bool> showAppConfirmation(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required String confirmLabel,
+  String? cancelLabel,
+  bool destructive = false,
+}) async =>
+    await AppSheet.show<bool>(
+      context: context,
+      title: title,
+      bodyBuilder: (sheetContext) => AppSheetConfirmation(
+        message: message,
+        actionLabel: confirmLabel,
+        cancelLabel: cancelLabel,
+        destructive: destructive,
+        onConfirm: () => Navigator.of(sheetContext).pop(true),
+        onCancel: () => Navigator.of(sheetContext).pop(false),
+      ),
+    ) ??
+    false;

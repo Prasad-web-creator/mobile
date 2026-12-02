@@ -42,8 +42,17 @@ def is_artwork(p, threshold=60):
     return sum(abs(a - b) for a, b in zip(p[:3], BRAND_BLUE)) > threshold
 
 
-def adaptive_layers(square):
-    """Return (foreground RGBA 432px, monochrome RGBA 432px)."""
+def adaptive_foreground(square, px=ADAPTIVE_PX):
+    """The adaptive foreground (artwork in the safe zone on brand blue) at px square."""
+    return adaptive_layers(square, px, with_monochrome=False)[0]
+
+
+def adaptive_layers(square, px=ADAPTIVE_PX, with_monochrome=True):
+    """Return (foreground RGBA, monochrome RGBA or None) at px square (default 432 = 108dp @ xxxhdpi)."""
+    ADAPTIVE = px
+    k = px / ADAPTIVE_PX
+    SAFE = SAFE_RADIUS * k
+    GAP = MARGIN * k
     sq = square.convert("RGB")
     w, h = sq.size
     px = sq.load()
@@ -54,28 +63,31 @@ def adaptive_layers(square):
     cx = w / 2
     cy = (min_y + max_y) / 2
     far = max(math.hypot(x - cx, y - cy) for x, y in pts)
-    scale = (SAFE_RADIUS - MARGIN) / far
+    scale = (SAFE - GAP) / far
 
     size = round(w * scale)
     art = sq.resize((size, size), Image.LANCZOS)
-    left = round(ADAPTIVE_PX / 2 - cx * scale)
-    top = round(ADAPTIVE_PX / 2 - cy * scale)
+    left = round(ADAPTIVE / 2 - cx * scale)
+    top = round(ADAPTIVE / 2 - cy * scale)
 
-    fg = Image.new("RGB", (ADAPTIVE_PX, ADAPTIVE_PX), BRAND_BLUE)
+    fg = Image.new("RGB", (ADAPTIVE, ADAPTIVE), BRAND_BLUE)
     fg.paste(art, (left, top))
     # Extend the page (bottom row of the artwork) down to the canvas edge so it still bleeds off.
     bottom = top + size
-    if bottom < ADAPTIVE_PX:
-        strip = fg.crop((0, bottom - 1, ADAPTIVE_PX, bottom)).resize((ADAPTIVE_PX, ADAPTIVE_PX - bottom + 1))
+    if bottom < ADAPTIVE:
+        strip = fg.crop((0, bottom - 1, ADAPTIVE, bottom)).resize((ADAPTIVE, ADAPTIVE - bottom + 1))
         fg.paste(strip, (0, bottom - 1))
+
+    if not with_monochrome:
+        return fg.convert("RGBA"), None
 
     # Monochrome (Android 13 themed icons): alpha = how far a pixel is from the brand blue,
     # so the white wordmark and the page show, and the blue "Pal" is cut out of the page.
     full = math.dist((255, 255, 255), BRAND_BLUE)
     mono = Image.new("RGBA", fg.size, (255, 255, 255, 0))
     fpx, mpx = fg.load(), mono.load()
-    for y in range(ADAPTIVE_PX):
-        for x in range(ADAPTIVE_PX):
+    for y in range(ADAPTIVE):
+        for x in range(ADAPTIVE):
             a = min(255, round(255 * math.dist(fpx[x, y], BRAND_BLUE) / full * 1.15))
             mpx[x, y] = (255, 255, 255, a)
     return fg.convert("RGBA"), mono
@@ -163,7 +175,24 @@ def main():
         dfolder.mkdir(exist_ok=True)
         resize(rounded, round(96 * d)).save(dfolder / "splash_logo.png")
 
+    splash_icons(square)
     print("Generated in-app logo, iOS icons, Android icons/splash logo and", OUT.relative_to(ROOT))
+
+
+SPLASH_DP = 288  # Android 12+ splash icon canvas (a 192dp circle of it is visible)
+
+
+def splash_icons(square):
+    """Android 12+ splash icon, drawn from the vector master at full size per density.
+
+    The splash draws its icon at 288dp; pointing it at the launcher icon (432px at
+    most) stretched it about 2x and looked soft. Same framing as the adaptive icon:
+    its 108dp canvas maps onto the 288dp one."""
+    big = adaptive_foreground(square, round(SPLASH_DP * 4))
+    for name, d in DENSITIES.items():
+        folder = RES / f"drawable-{name}"
+        folder.mkdir(exist_ok=True)
+        resize(big, round(SPLASH_DP * d)).save(folder / "splash_icon.png", optimize=True)
 
 
 if __name__ == "__main__":

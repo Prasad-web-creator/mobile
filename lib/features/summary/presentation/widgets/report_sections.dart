@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import 'package:claimsupport/core/design/design.dart';
 import 'package:claimsupport/core/design/widgets/app_buttons.dart';
+import 'package:claimsupport/core/design/widgets/app_shells.dart';
 import 'package:claimsupport/core/design/widgets/app_status.dart';
 import 'package:claimsupport/core/design/app_icons.dart';
 import 'package:claimsupport/core/localization/localization.dart';
@@ -478,6 +479,55 @@ class ReportAnswers extends StatelessWidget {
       ),
     );
 
+    Widget pairs(List<Map<String, dynamic>> answers) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (index, qa) in answers.indexed) ...[
+          if (index > 0) ...[
+            const SizedBox(height: DsSpace.s16),
+            Divider(height: 1, color: c.borderDivider),
+            const SizedBox(height: DsSpace.s16),
+          ],
+          if (reportNarrative(l10n, language, qa['Title'] ?? qa['title']) case final title?)
+            Padding(
+              padding: const EdgeInsets.only(bottom: DsSpace.s8),
+              child: Text(title, style: AppTextStyles.captionRegular.copyWith(color: c.textSecondary)),
+            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              mark('Q', answer: false),
+              const SizedBox(width: DsSpace.s12),
+              Expanded(
+                child: Text(
+                  reportNarrative(l10n, language, qa['displayQuestion'] ?? qa['Question'] ?? qa['question']) ?? '',
+                  style: AppTextStyles.reportBody.copyWith(color: c.textPrimary),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: DsSpace.s8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              mark('A', answer: true),
+              const SizedBox(width: DsSpace.s12),
+              Expanded(
+                child: Text(
+                  _givenAnswer(qa['displayAnswer'] ?? qa['User_Answer'] ?? qa['userAnswer'] ?? qa['answer'])!,
+                  style: AppTextStyles.rowTitle.copyWith(color: c.textPrimary),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+
+    // The first two answers stay in the report; the rest open in a sheet, so a
+    // check with many questions doesn't push the results far down.
+    const shown = 2;
+    final more = list.length - shown;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: DsSpace.s12,
@@ -487,43 +537,23 @@ class ReportAnswers extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final (index, qa) in list.indexed) ...[
-                if (index > 0) ...[
-                  const SizedBox(height: DsSpace.s16),
-                  Divider(height: 1, color: c.borderDivider),
-                  const SizedBox(height: DsSpace.s16),
-                ],
-                if (reportNarrative(l10n, language, qa['Title'] ?? qa['title']) case final title?)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: DsSpace.s8),
-                    child: Text(title, style: AppTextStyles.captionRegular.copyWith(color: c.textSecondary)),
-                  ),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    mark('Q', answer: false),
-                    const SizedBox(width: DsSpace.s12),
-                    Expanded(
-                      child: Text(
-                        reportNarrative(l10n, language, qa['displayQuestion'] ?? qa['Question'] ?? qa['question']) ?? '',
-                        style: AppTextStyles.reportBody.copyWith(color: c.textPrimary),
-                      ),
-                    ),
-                  ],
-                ),
+              pairs(list.take(shown).toList()),
+              if (more > 0) ...[
+                const SizedBox(height: DsSpace.s16),
+                Divider(height: 1, color: c.borderDivider),
                 const SizedBox(height: DsSpace.s8),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    mark('A', answer: true),
-                    const SizedBox(width: DsSpace.s12),
-                    Expanded(
-                      child: Text(
-                        _givenAnswer(qa['displayAnswer'] ?? qa['User_Answer'] ?? qa['userAnswer'] ?? qa['answer'])!,
-                        style: AppTextStyles.rowTitle.copyWith(color: c.textPrimary),
-                      ),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: AppLink(
+                    label: l10n.reportAnswersMore(more),
+                    trailing: AppIcons.caretRight,
+                    onPressed: () => AppSheet.show<void>(
+                      context: context,
+                      title: l10n.reportAnswersTitle,
+                      showClose: true,
+                      bodyBuilder: (_) => pairs(list),
                     ),
-                  ],
+                  ),
                 ),
               ],
             ],

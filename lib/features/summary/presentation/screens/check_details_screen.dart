@@ -1,3 +1,4 @@
+import 'package:claimsupport/features/documents/data/document_detail_fields.dart';
 import 'package:claimsupport/core/localization/localization.dart';
 import 'package:claimsupport/core/localization/translation_mapper.dart';
 import 'package:flutter/material.dart';
@@ -122,7 +123,7 @@ class _CheckDetailsScreenState extends ConsumerState<CheckDetailsScreen> {
     final selected = policies.elementAtOrNull(selectedIndex);
     final status = selected == null
         ? null
-        : _statusOption(context, selected, selectedIndex == bestIndex);
+        : _statusOption(context, selected);
     final selectedReportId = selected?.reportId.trim() ?? '';
     final singleReportId =
         group != null &&
@@ -198,8 +199,7 @@ class _CheckDetailsScreenState extends ConsumerState<CheckDetailsScreen> {
               const SizedBox(height: DsSpace.sectionGap),
               AppPolicySwitcher(
                 policies: [
-                  for (final (index, policy) in policies.indexed)
-                    _statusOption(context, policy, index == bestIndex),
+                  for (final policy in policies) _statusOption(context, policy),
                 ],
                 selectedIndex: selectedIndex,
                 onChanged: (index) =>
@@ -313,7 +313,6 @@ class _CheckDetailsScreenState extends ConsumerState<CheckDetailsScreen> {
   static AppPolicyOption _statusOption(
     BuildContext context,
     PolicyReportRow policy,
-    bool best,
   ) {
     final raw = policy.overallStatus.trim();
     final (kind, label) = switch (policy.status) {
@@ -345,7 +344,6 @@ class _CheckDetailsScreenState extends ConsumerState<CheckDetailsScreen> {
           : policy.displayName,
       kind: kind,
       statusLabel: kind.coverageLabel ?? label,
-      best: best,
     );
   }
 
@@ -502,8 +500,9 @@ class _CheckDetailsScreenState extends ConsumerState<CheckDetailsScreen> {
                         fileId: fileId,
                         isPdf: mimeType == 'application/pdf',
                       ),
-                    for (final (label, value) in data.displayFields(
-                      sheetContext.l10n,
+                    for (final (label, value) in withoutHeading(
+                      data.displayFields(sheetContext.l10n),
+                      title,
                     ))
                       AppSheetKeyValue(
                         label: label,

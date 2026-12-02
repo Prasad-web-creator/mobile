@@ -224,12 +224,6 @@ abstract class AppLocalizations {
   /// **'Before we begin'**
   String get analysisBeforeBegin;
 
-  /// No description provided for @analysisBest.
-  ///
-  /// In en, this message translates to:
-  /// **'Best'**
-  String get analysisBest;
-
   /// No description provided for @analysisCalendar.
   ///
   /// In en, this message translates to:
@@ -2942,12 +2936,6 @@ abstract class AppLocalizations {
   /// **'Profile'**
   String get sharedProfile;
 
-  /// No description provided for @sharedBest.
-  ///
-  /// In en, this message translates to:
-  /// **'Best'**
-  String get sharedBest;
-
   /// No description provided for @sharedSeeAll.
   ///
   /// In en, this message translates to:
@@ -5083,6 +5071,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Leave'**
   String get analysisLeave;
+
+  /// No description provided for @reportAnswersMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} more'**
+  String reportAnswersMore(int count);
+
+  /// No description provided for @docPolicyNumberShort.
+  ///
+  /// In en, this message translates to:
+  /// **'No. {number}'**
+  String docPolicyNumberShort(String number);
 }
 
 class _AppLocalizationsDelegate

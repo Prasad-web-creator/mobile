@@ -12,11 +12,8 @@ String _money(AppLocalizations l10n, num amount) => NumberFormat.currency(
   decimalDigits: amount % 1 == 0 ? 0 : 2,
 ).format(amount);
 
-num? _amount(Object? value) {
-  if (value is num) return value.isFinite && value > 0 ? value : null;
-  final parsed = num.tryParse(value?.toString().replaceAll(RegExp(r'[^0-9.]'), '') ?? '');
-  return parsed != null && parsed > 0 ? parsed : null;
-}
+// Strips the "Rs." prefix before parsing; keeping every "." read "Rs. 10,00,000" as 0.1.
+num? _amount(Object? value) => firstDocumentAmount([value]);
 
 /// A list the extractor stored (strings, or objects with a name) as one line.
 String? _listText(Object? value, {int max = 6}) {
@@ -102,4 +99,12 @@ List<(String, String)> prescriptionDetailFields(Prescription prescription, {AppL
       (l10n.sharedTreatmentDate, formatLocalizedDate(l10n, date)),
     if (estimate != null) (l10n.docEstimate, _money(l10n, estimate)),
   ];
+}
+
+/// The fields without any that only repeat the sheet's heading (the policy
+/// name or insurer, the diagnosis): the heading already says it.
+List<(String, String)> withoutHeading(List<(String, String)> fields, String heading) {
+  String key(String text) => text.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+  final title = key(heading);
+  return [for (final field in fields) if (key(field.$2) != title) field];
 }

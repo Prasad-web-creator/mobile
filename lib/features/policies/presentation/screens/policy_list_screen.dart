@@ -54,7 +54,7 @@ class PolicyListScreen extends ConsumerWidget {
   }
 
   void _showPolicy(BuildContext context, Policy policy, DocumentSummary summary) {
-    final fields = policyDetailFields(policy, l10n: context.l10n);
+    final fields = withoutHeading(policyDetailFields(policy, l10n: context.l10n), summary.title);
     final fileId = documentText(policy.gridFsFileId);
     final hasBenefits = kBenefitsEnabled && policy.id.isNotEmpty && policy.extracted.isNotEmpty;
     AppSheet.show<void>(

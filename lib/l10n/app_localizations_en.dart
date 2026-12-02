@@ -76,9 +76,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get analysisBeforeBegin => 'Before we begin';
 
   @override
-  String get analysisBest => 'Best';
-
-  @override
   String get analysisCalendar => 'Open calendar';
 
   @override
@@ -1681,9 +1678,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sharedProfile => 'Profile';
 
   @override
-  String get sharedBest => 'Best';
-
-  @override
   String get sharedSeeAll => 'See all';
 
   @override
@@ -2919,4 +2913,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get analysisLeave => 'Leave';
+
+  @override
+  String reportAnswersMore(int count) {
+    return '$count more';
+  }
+
+  @override
+  String docPolicyNumberShort(String number) {
+    return 'No. $number';
+  }
 }

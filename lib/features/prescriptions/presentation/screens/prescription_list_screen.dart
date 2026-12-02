@@ -41,7 +41,7 @@ class PrescriptionListScreen extends ConsumerWidget {
   }
 
   void _showPrescription(BuildContext context, Prescription record, DocumentSummary summary) {
-    final fields = prescriptionDetailFields(record, l10n: context.l10n);
+    final fields = withoutHeading(prescriptionDetailFields(record, l10n: context.l10n), summary.title);
     final fileId = documentText(record.gridFsFileId);
     AppSheet.show<void>(
       context: context,

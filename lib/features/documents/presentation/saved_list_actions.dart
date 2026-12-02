@@ -7,8 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:claimsupport/core/design/design.dart';
+import 'package:claimsupport/core/design/widgets/app_sheet_content.dart';
 import 'package:claimsupport/core/design/widgets/app_toast.dart';
-import 'package:claimsupport/core/design/widgets/app_design_surface.dart';
 import 'package:claimsupport/core/models/pagination_response.dart';
 import 'package:flutter/material.dart';
 
@@ -257,40 +257,12 @@ mixin SavedListActions<W extends StatefulWidget, T> on State<W> {
     final label = ids.length == 1 ? singular : plural;
     setState(() => _deleting = true);
     try {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (context) => AppDesignSurface(
-          child: Builder(
-            builder: (context) => AlertDialog(
-              insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: DsSpace.s24),
-              titlePadding: const EdgeInsets.fromLTRB(DsSpace.s20, DsSpace.s24, DsSpace.s20, DsSpace.s8),
-              contentPadding: const EdgeInsets.fromLTRB(DsSpace.s20, 0, DsSpace.s20, DsSpace.s20),
-              actionsPadding: const EdgeInsets.fromLTRB(DsSpace.s20, 0, DsSpace.s20, DsSpace.s16),
-              title: Text(context.l10n.sharedConfirmRemoveSelected(ids.length, label), style: AppTextStyles.title),
-              content: Text(
-                isDocument ? context.l10n.sharedConfirmDeleteDocument : context.l10n.sharedConfirmDelete,
-                style: AppTextStyles.subheadRegular.copyWith(color: context.colors.textSecondary),
-              ),
-              actions: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    AppButton(
-                      label: context.l10n.sharedDelete,
-                      style: AppButtonStyle.danger,
-                      onPressed: () => Navigator.of(context).pop(true),
-                    ),
-                    TextButton(
-                      style: TextButton.styleFrom(foregroundColor: context.colors.textPrimary),
-                      onPressed: () => Navigator.of(context).pop(false),
-                      child: Text(context.l10n.sharedCancel),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
+      final confirmed = await showAppConfirmation(
+        context,
+        title: context.l10n.sharedConfirmRemoveSelected(ids.length, label),
+        message: isDocument ? context.l10n.sharedConfirmDeleteDocument : context.l10n.sharedConfirmDelete,
+        confirmLabel: context.l10n.sharedDelete,
+        destructive: true,
       );
       if (!mounted || confirmed != true) return;
       final deleted = await delete(ids);

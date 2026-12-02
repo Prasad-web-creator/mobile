@@ -290,7 +290,6 @@ class _CoverageCheckReportState extends State<CoverageCheckReport> {
                         (name) => _PolicyTab(
                           name: name,
                           status: _status(row),
-                          best: index == 0,
                           selected: identical(row, selected),
                           onTap: () => _select(index, row, width),
                         ),
@@ -523,14 +522,12 @@ class _PolicyTab extends StatelessWidget {
   const _PolicyTab({
     required this.name,
     required this.status,
-    required this.best,
     required this.selected,
     required this.onTap,
   });
 
   final String name;
   final (CheckStatusKind, String) status;
-  final bool best;
   final bool selected;
   final VoidCallback onTap;
 
@@ -550,7 +547,6 @@ class _PolicyTab extends StatelessWidget {
         semanticLabel: [
           name,
           localizedCheckStatus(context.l10n, status.$2),
-          if (best) context.l10n.analysisBest,
         ].join(', '),
         child: ExcludeSemantics(
           child: Padding(
@@ -567,19 +563,7 @@ class _PolicyTab extends StatelessWidget {
                     color: c.textPrimary,
                   ),
                 ),
-                Row(
-                  spacing: DsSpace.s4,
-                  children: [
-                    Expanded(
-                      child: AppStatusLabel(kind: status.$1, label: status.$2),
-                    ),
-                    if (best)
-                      _Tag(
-                        context.l10n.analysisBest,
-                        positive: status.$1 == CheckStatusKind.covered,
-                      ),
-                  ],
-                ),
+                AppStatusLabel(kind: status.$1, label: status.$2),
               ],
             ),
           ),
@@ -1059,14 +1043,12 @@ class _ClauseCard extends StatelessWidget {
 }
 
 class _Tag extends StatelessWidget {
-  const _Tag(this.label, {this.positive = false});
+  const _Tag(this.label);
   final String label;
-  final bool positive;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: ShapeDecoration(
-      color: positive ? context.colors.statusCoveredBackground : null,
       shape: DsShape.shape(
         DsShape.radiusFull,
         side: BorderSide(color: context.colors.borderDivider),
@@ -1079,11 +1061,7 @@ class _Tag extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: AppTextStyles.chip.copyWith(
-          color: positive
-              ? context.colors.statusCovered
-              : context.colors.textSecondary,
-        ),
+        style: AppTextStyles.chip.copyWith(color: context.colors.textSecondary),
       ),
     ),
   );

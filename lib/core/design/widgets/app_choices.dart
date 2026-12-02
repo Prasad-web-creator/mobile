@@ -118,12 +118,11 @@ class AppFilterChipRow<T> extends StatelessWidget {
 
 @immutable
 class AppPolicyOption {
-  const AppPolicyOption({required this.label, required this.kind, required this.statusLabel, this.best = false});
+  const AppPolicyOption({required this.label, required this.kind, required this.statusLabel});
 
   final String label;
   final CheckStatusKind kind;
   final String statusLabel;
-  final bool best;
 }
 
 class AppPolicySwitcher extends StatelessWidget {
@@ -146,7 +145,6 @@ class AppPolicySwitcher extends StatelessWidget {
             semanticLabel: [
               policy.label,
               localizedCheckStatus(context.l10n, policy.kind.coverageLabel ?? policy.statusLabel),
-              if (policy.best) context.l10n.sharedBest,
             ].join(', '),
             onTap: () => onChanged(i),
             child: Row(
@@ -162,19 +160,6 @@ class AppPolicySwitcher extends StatelessWidget {
                     style: AppTextStyles.label.copyWith(color: c.textPrimary),
                   ),
                 ),
-                if (policy.best) ...[
-                  const SizedBox(width: DsSpace.s6),
-                  DecoratedBox(
-                    decoration: ShapeDecoration(color: c.surfaceCard, shape: DsShape.shape(DsShape.radiusXs)),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: DsSpace.s4, vertical: DsSpace.s2),
-                      child: Text(
-                        context.l10n.sharedBest,
-                        style: AppTextStyles.captionStrong.copyWith(color: c.textPrimary),
-                      ),
-                    ),
-                  ),
-                ],
               ],
             ),
           ),

@@ -1,4 +1,5 @@
 import 'package:claimsupport/core/localization/localization.dart';
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -19,7 +20,10 @@ class AdMobConfig {
   static const bool _defaultEnabled = bool.fromEnvironment('ENABLE_ADMOB', defaultValue: true);
 
   /// Master switch to enable/disable AdMob throughout the application.
-  static bool get isEnabled => _forceEnabled ?? _defaultEnabled;
+  static bool get isEnabled => _forceEnabled ?? (_defaultEnabled && !_inWidgetTests);
+
+  /// Widget tests have no ads plugin; ad slots stay empty there.
+  static final bool _inWidgetTests = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
 
   /// In-memory override to toggle AdMob programmatically.
   static bool? _forceEnabled;
@@ -231,7 +235,9 @@ class _BannerLoaderState extends State<_BannerLoader> {
     if (fixed != null) return fixed;
     if (widget.layout == AdBannerLayout.anchored) {
       try {
-        final size = await AdSize.getLargeAnchoredAdaptiveBannerAdSize(widget.width);
+        // The standard anchored size: a strip about 50–60pt tall (the "large"
+        // variant is closer to 100pt and letterboxes smaller creatives).
+        final size = await AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(widget.width);
         if (size != null) return size;
       } catch (e) {
         debugPrint('[AdMobService] Adaptive size unavailable, using standard banner: $e');
@@ -336,5 +342,66 @@ class AdSlotReveal extends StatelessWidget {
         child: IgnorePointer(ignoring: !visible, child: child),
       ),
     );
+  }
+}
+
+/// The full-screen ad shown while a check runs: once per check, right after it
+/// starts, over the progress screen. Google's own close button dismisses it.
+///
+/// It's loaded ahead (when the person opens Check coverage), so it's ready by
+/// the time the check starts; if it isn't, the check carries on without one —
+/// the progress screen never waits for an ad.
+class AdMobInterstitial {
+  AdMobInterstitial._();
+
+  static InterstitialAd? _ad;
+  static bool _loading = false;
+  static final _shownFor = <String>{};
+
+  /// Starts loading an ad if none is ready or loading.
+  static void preload() {
+    if (!AdMobConfig.isEnabled || _ad != null || _loading) return;
+    final unit = AdMobConfig.interstitialAdUnitId;
+    if (unit.isEmpty) return;
+    _loading = true;
+    InterstitialAd.load(
+      adUnitId: unit,
+      request: const AdRequest(),
+      adLoadCallback: InterstitialAdLoadCallback(
+        onAdLoaded: (ad) {
+          _loading = false;
+          _ad = ad;
+        },
+        onAdFailedToLoad: (error) {
+          _loading = false;
+          debugPrint('[AdMobService] Interstitial failed to load: ${error.message} (Code: ${error.code})');
+        },
+      ),
+    );
+  }
+
+  /// Shows the ready ad for check [checkId], once per check. Does nothing when
+  /// no ad is ready (and loads one for next time).
+  static Future<void> showOnce(String checkId) async {
+    if (!AdMobConfig.isEnabled || _shownFor.contains(checkId)) return;
+    final ad = _ad;
+    if (ad == null) {
+      preload();
+      return;
+    }
+    _ad = null;
+    _shownFor.add(checkId);
+    final closed = Completer<void>();
+    void finish(InterstitialAd shown) {
+      shown.dispose();
+      if (!closed.isCompleted) closed.complete();
+    }
+
+    ad.fullScreenContentCallback = FullScreenContentCallback<InterstitialAd>(
+      onAdDismissedFullScreenContent: finish,
+      onAdFailedToShowFullScreenContent: (shown, _) => finish(shown),
+    );
+    await ad.show();
+    await closed.future;
   }
 }

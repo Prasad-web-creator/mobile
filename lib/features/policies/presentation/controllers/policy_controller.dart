@@ -1,6 +1,7 @@
 import 'package:claimsupport/core/models/retained_page_notifier.dart';
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:claimsupport/features/dashboard/presentation/controllers/dashboard_controller.dart';
 import 'package:claimsupport/core/providers.dart';
 import 'package:claimsupport/features/policies/data/models/policy.dart';
 import 'package:claimsupport/core/models/pagination_response.dart';
@@ -42,6 +43,7 @@ class PoliciesNotifier extends RetainedPageNotifier<Policy> {
   Future<void> deletePolicy(String id) async {
     final repository = ref.read(policyRepositoryProvider);
     await repository.deletePolicy(id);
+    if (ref.mounted) ref.invalidate(dashboardStatsProvider);
     if (ref.mounted) removeLocally((item) => item.id == id);
   }
 
@@ -49,6 +51,8 @@ class PoliciesNotifier extends RetainedPageNotifier<Policy> {
     if (ids.isEmpty) return 0;
     final repository = ref.read(policyRepositoryProvider);
     final deleted = await repository.deleteBatchPolicies(ids);
+    // Home shows how many are saved; refresh it so it doesn't keep the old count.
+    if (ref.mounted) ref.invalidate(dashboardStatsProvider);
     if (ref.mounted) {
       final targets = ids.toSet();
       final updated = removeLocally((item) => targets.contains(item.id));

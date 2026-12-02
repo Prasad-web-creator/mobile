@@ -793,6 +793,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 600));
       await tester.pump();
       expect(find.text('Leave this screen?'), findsOneWidget);
+      // Let the confirmation sheet finish opening.
+      await tester.pump(const Duration(milliseconds: 400));
       await tester.tap(find.text('Leave'));
       start.complete();
       await tester.pumpAndSettle();

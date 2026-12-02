@@ -21,7 +21,6 @@
   "analysisBackHome": "Back to Home",
   "analysisBackTreatment": "Back to treatment",
   "analysisBeforeBegin": "Before we begin",
-  "analysisBest": "Best",
   "analysisCalendar": "Open calendar",
   "analysisCancel": "Cancel",
   "analysisCancelAnalysis": "Cancel analysis",
@@ -105,10 +104,10 @@
   "analysisInvalidBothHint": "The uploaded Policy and Prescription documents could not be analyzed because they are invalid, unreadable, or unsupported. Please ensure you upload a valid health insurance policy and a medical prescription document (PDF, JPG, PNG) and try again.",
   "analysisInvalidDocHint": "The uploaded document(s) could not be analyzed because they are invalid or unsupported. Please ensure you upload valid health insurance policy and medical prescription documents and try again.",
   "analysisInvalidDocument": "Invalid Document",
-  "analysisInvalidPolicy": "Invalid policy",
+  "analysisInvalidPolicy": "Invalid policy. Please check and upload a valid policy document.",
   "analysisInvalidPolicyHint": "The uploaded Policy document could not be analyzed because it is invalid, unreadable, or unsupported. Please ensure you upload a valid health insurance policy document (PDF, JPG, PNG) and try again.",
   "analysisInvalidPolicyReason": "The uploaded policy document contains no recognizable insurance policy clauses, covered treatments, benefit rules, or insurance terms.",
-  "analysisInvalidPrescription": "Invalid Prescription",
+  "analysisInvalidPrescription": "Invalid prescription. Please check and upload a valid prescription.",
   "analysisInvalidPrescriptionHint": "The uploaded Prescription document could not be analyzed because it is invalid, unreadable, or unsupported. Please ensure you upload a valid medical prescription document (PDF, JPG, PNG) and try again.",
   "analysisInvalidRxReason": "The uploaded document contains no valid diagnosis, medicines, medical tests, procedures, or symptoms.",
   "analysisInvalidTypedHint": "The self-entered prescription is not valid. Please provide valid medical details (such as diagnosis, symptoms, diseases, medicines, or medical tests) and try again.",
@@ -254,8 +253,6 @@
   "analysisUnreadable": "Couldn't read this document. Try a clearer photo.",
   "analysisUnreadablePrescription": "Couldn't read this prescription. Please upload a clearer prescription.",
   "analysisUnreadablePolicy": "Couldn't read this policy. Please upload a clearer policy document.",
-  "analysisInvalidPrescription": "Invalid prescription. Please check and upload a valid prescription.",
-  "analysisInvalidPolicy": "Invalid policy. Please check and upload a valid policy document.",
   "analysisUploadFile": "Upload file",
   "analysisUploadedPolicyIssue": "Uploaded Policy Issue",
   "analysisUploadedPrescriptionIssue": "Uploaded Prescription Issue",
@@ -813,7 +810,6 @@
   "sharedSelectPolicy": "Select policy",
   "sharedViewClaimCoverage": "View claim coverage",
   "sharedProfile": "Profile",
-  "sharedBest": "Best",
   "sharedSeeAll": "See all",
   "sharedRetry": "Retry",
   "sharedCancel": "Cancel",
@@ -1509,5 +1505,21 @@
   "analysisLeaveTitle": "Leave this screen?",
   "analysisLeaveMessage": "Your check will keep running in the background. We'll notify you when the result is ready.",
   "analysisStay": "Stay",
-  "analysisLeave": "Leave"
+  "analysisLeave": "Leave",
+  "reportAnswersMore": "{count} more",
+  "@reportAnswersMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "docPolicyNumberShort": "No. {number}",
+  "@docPolicyNumberShort": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  }
 }

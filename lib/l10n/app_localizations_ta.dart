@@ -78,9 +78,6 @@ class AppLocalizationsTa extends AppLocalizations {
   String get analysisBeforeBegin => 'தொடங்குவதற்கு முன்';
 
   @override
-  String get analysisBest => 'சிறந்தது';
-
-  @override
   String get analysisCalendar => 'நாள்காட்டியைத் திறக்கவும்';
 
   @override
@@ -1665,9 +1662,6 @@ class AppLocalizationsTa extends AppLocalizations {
   String get sharedProfile => 'சுயவிவரம்';
 
   @override
-  String get sharedBest => 'சிறந்தது';
-
-  @override
   String get sharedSeeAll => 'அனைத்தையும் காண்க';
 
   @override
@@ -2923,4 +2917,14 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get analysisLeave => 'வெளியேறவும்';
+
+  @override
+  String reportAnswersMore(int count) {
+    return 'மேலும் $count';
+  }
+
+  @override
+  String docPolicyNumberShort(String number) {
+    return 'எண் $number';
+  }
 }
